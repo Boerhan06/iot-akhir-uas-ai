@@ -1,0 +1,10 @@
+activity,true_class,total_windows,predicted_sos,rate_pct
+adl_clapping,Normal,90,0,0.0
+adl_eating,Normal,114,0,0.0
+adl_idle,Normal,114,0,0.0
+adl_reaching,Normal,114,0,0.0
+adl_typing,Normal,114,0,0.0
+adl_walking,Normal,144,0,0.0
+adl_waving,Normal,90,0,0.0
+adl_writing,Normal,114,0,0.0
+sos_wrist_twist,SOS,96,96,100.0

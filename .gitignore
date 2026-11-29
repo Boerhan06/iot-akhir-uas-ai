@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Compiled test binaries
+*.exe
+*.out
+
+# OS
+.DS_Store
+Thumbs.db
