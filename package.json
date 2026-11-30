@@ -17,6 +17,7 @@
     "firebase:test": "node scripts/run.mjs firebase:test",
     "firebase:normal": "node scripts/run.mjs firebase:normal",
     "firebase:read": "node scripts/run.mjs firebase:read",
+    "firebase:stream": "node scripts/run.mjs firebase:stream",
     "firebase:deploy": "node scripts/run.mjs firebase:deploy",
     "git:push": "node scripts/run.mjs git:push"
   }

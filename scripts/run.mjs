@@ -115,6 +115,14 @@ switch (action) {
     );
     break;
 
+  case "firebase:stream":
+    run(
+      pythonBin,
+      ["-m", "src.firebase_bridge", "--device", "wristband-01", "--stream", "--interval", "2.0", ...extraArgs],
+      "Streaming simulasi realtime TinyML -> Firebase RTDB (Ctrl+C untuk berhenti)"
+    );
+    break;
+
   case "firebase:deploy":
     run(
       "npx",

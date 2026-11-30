@@ -148,6 +148,71 @@ def read_from_firebase(base_url: str, device_id: str, auth_token: str | None = N
         print(events)
 
 
+def run_realtime_stream(
+    base_url: str,
+    device_id: str,
+    interval_sec: float = 2.0,
+    auth_token: str | None = None,
+) -> None:
+    """Kirim stream inferensi TinyML + BPM secara berkala (simulasi gelang aktif realtime)."""
+    import random
+
+    rf = joblib.load(MODELS_DIR / "random_forest_tiny.joblib")
+    meta_path = MODELS_DIR / "training_metadata.json"
+    thr = SOS_PROB_THRESHOLD
+    if meta_path.exists():
+        thr = float(json.loads(meta_path.read_text(encoding="utf-8")).get("optimal_threshold", SOS_PROB_THRESHOLD))
+
+    all_csvs = sorted(DATA_RAW_DIR.glob("*.csv"))
+    sos_csvs = [p for p in all_csvs if "sos_wrist_twist" in p.name]
+    adl_csvs = [p for p in all_csvs if "sos_wrist_twist" not in p.name]
+    if not sos_csvs or not adl_csvs:
+        raise FileNotFoundError(f"Dataset raw tidak lengkap di {DATA_RAW_DIR}")
+
+    print(f"[STREAM] Mulai simulasi realtime ke {base_url} (interval={interval_sec}s)")
+    print("[STREAM] Buka Firebase Console -> Realtime Database -> Data untuk melihat update live.")
+    print("[STREAM] Tekan Ctrl+C untuk berhenti.\n")
+
+    battery = 92
+    step = 0
+    try:
+        while True:
+            step += 1
+            # Setiap langkah ke-5 kirim sampel SOS agar mudah diamati di dashboard/console
+            is_sos_turn = (step % 5 == 0)
+            chosen = random.choice(sos_csvs if is_sos_turn else adl_csvs)
+            df = pd.read_csv(chosen)
+            win = df[IMU_COLUMNS].iloc[:WINDOW_SIZE].to_numpy(dtype=np.float32)
+
+            t0 = time.perf_counter()
+            feats = extract_features_from_window(win).reshape(1, -1)
+            prob = float(rf.predict_proba(feats)[0, 1])
+            inf_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            is_sos = prob >= thr
+
+            bpm = random.randint(114, 134) if is_sos else random.randint(68, 92)
+            if step % 15 == 0 and battery > 20:
+                battery -= 1
+
+            out = send_to_firebase(
+                base_url=base_url,
+                device_id=device_id,
+                sos_detected=is_sos,
+                confidence=round(prob, 4),
+                inference_ms=inf_ms,
+                bpm=bpm,
+                bpm_valid=True,
+                battery_pct=battery,
+                auth_token=auth_token,
+            )
+            urgency = out["device_status"]["urgency"]
+            ev = f" | event={out['event_key']}" if out["event_key"] else ""
+            print(f"[{step:03d}] {chosen.stem:32s} -> SOS={str(is_sos):5s} | conf={prob:.3f} | BPM={bpm:3d} | {urgency:8s}{ev}")
+            time.sleep(interval_sec)
+    except KeyboardInterrupt:
+        print("\n[STREAM] Dihentikan oleh pengguna.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Kirim / baca data TinyML SOS ke Firebase Realtime Database")
     parser.add_argument("--db-url", default=os.environ.get("FIREBASE_RTDB_URL", DEFAULT_RTDB_URL))
@@ -157,10 +222,16 @@ def main() -> None:
     parser.add_argument("--bpm-valid", action="store_true", default=True)
     parser.add_argument("--auth", default=os.environ.get("FIREBASE_AUTH_TOKEN"))
     parser.add_argument("--read-only", action="store_true")
+    parser.add_argument("--stream", action="store_true", help="Kirim data inferensi realtime terus-menerus")
+    parser.add_argument("--interval", type=float, default=2.0, help="Interval kirim dalam detik (mode --stream)")
     args = parser.parse_args()
 
     if args.read_only:
         read_from_firebase(args.db_url, args.device, args.auth)
+        return
+
+    if args.stream:
+        run_realtime_stream(args.db_url, args.device, interval_sec=args.interval, auth_token=args.auth)
         return
 
     is_sos, conf, inf_ms = run_sample_inference(args.activity)

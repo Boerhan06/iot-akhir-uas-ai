@@ -87,6 +87,7 @@ npm run setup
 | `npm run firebase:test` | Simulasi inferensi gestur SOS (`bpm=124`) → kirim `CRITICAL` ke Firebase RTDB & baca balik |
 | `npm run firebase:normal` | Simulasi aktivitas normal (`adl_walking`, `bpm=78`) → update status `NORMAL` di Firebase RTDB |
 | `npm run firebase:read` | Membaca status perangkat terkini & 3 riwayat event SOS terakhir dari Firebase RTDB |
+| `npm run firebase:stream` | **Streaming simulasi realtime** (kirim update tiap 2 detik + event SOS berkala ke Firebase RTDB) |
 | `npm run firebase:deploy` | Deploy aturan validasi `database.rules.json` ke project `smart-sos-wistband` |
 | `npm run git:push` | Buat repo GitHub / commit & push perubahan menggunakan `scripts/push_to_github.ps1` |
 
