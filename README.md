@@ -209,6 +209,7 @@ Jalankan `npm run firebase:test` untuk langsung mengirim hasil inferensi TinyML 
 | 3 | [03 — Rancangan Collecting & Spesifikasi Sensor](docs/ai/03_rancangan_collecting_dataset_dan_spesifikasi_sensor.md) | Setting BMI160 (`50 Hz`, `±8g`, `±500 dps`), kuota per subjek, SOP lapangan, & pembagian tugas AI |
 | 4 | [04 — Arsitektur TinyML & Metode Evaluasi](docs/ai/04_arsitektur_tinyml_dan_evaluasi_model.md) | Formula 34 fitur ringan, kandidat ML klasik, *rule-based urgency* BPM, & evaluasi `GroupKFold` |
 | 5 | [05 — Kontrak Integrasi Engineer & Fullstack](docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md) | Kontrak format Serial CSV, API C++ `sos_predict_proba()`, dan payload JSON MQTT/Firebase |
+| 6 | [06 — Sintesis Seluruh Literatur & Kesimpulan Pilihan Teknis](docs/ai/06_sintesis_literatur_dan_kesimpulan_pilihan_teknis.md) | Rangkuman 7 klaster (33 referensi) → justifikasi ilmiah pemilihan model Random Forest, 34 fitur, library, & Firebase |
 
 ---
 
@@ -220,7 +221,7 @@ iot-last/
 │   └── logo.png                                    # Logo utama bersudut melengkung
 ├── docs/
 │   ├── MASTER_LITERATUR_PROJECT_IOT_GELANG_SOS.md  # Master 7 klaster literatur
-│   └── ai/                                         # 5 dokumen deliverable PR Minggu 1
+│   └── ai/                                         # 6 dokumen deliverable & sintesis literatur Divisi AI
 ├── notebooks/
 │   └── 01_sos_tinyml_experiment.ipynb              # Notebook eksperimen interaktif (9 grafik inline)
 ├── scripts/
@@ -254,6 +255,7 @@ iot-last/
 
 ## Tim Proyek (Kelompok 2)
 
+- **Project Manager (PM):** Yasir
 - **Divisi AI:** Burhan *(Koordinator)*, Rasya, Harun
 - **Divisi Engineer:** Tyas & Kenji *(Koordinator)*, Zulfa, Nelah, Bayu, Diki, Faiz
 - **Divisi Fullstack:** Alif *(Koordinator)*, Dapin, Bob
