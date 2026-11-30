@@ -8,11 +8,11 @@
 
 ## 1. Spesifikasi Sensor & Parameter Pembacaan (Untuk Divisi Engineer)
 
-Agar data training di Python dan inferensi *real-time* di ESP32-S3 **100% konsisten**, Divisi Engineer wajib menyetel BMI160 dengan konfigurasi berikut:
+Agar data training di Python dan inferensi *real-time* di ESP32-S3 **100% konsisten**, Divisi Engineer wajib menyetel GY-87 (MPU6050 + HMC5883L) dengan konfigurasi berikut:
 
 | Parameter | Nilai Terkunci | Alasan Teknis |
 | :--- | :--- | :--- |
-| **Sensor IMU** | **BMI160** (6-axis: 3-axis Accel + 3-axis Gyro) | Sesuai BOM Rencana Kerja terbaru. |
+| **Sensor IMU** | **GY-87 (MPU6050 + HMC5883L)** (6-axis: 3-axis Accel + 3-axis Gyro) | Sesuai BOM Rencana Kerja terbaru. |
 | **Rentang Accelerometer** | **±8 g** | Cukup lebar untuk menangkap hentakan/ayunan keras (hingga 8g) tanpa *clipping*, tetapi tetap presisi untuk gravitasi 1g. |
 | **Rentang Gyroscope** | **±500 °/s (dps)** | Gerakan *Triple Wrist Twist* cepat mencapai ±250–450 °/s; rentang ±500 dps mencegah saturasi. |
 | **Satuan Output** | Accel dalam **$g$** (float), Gyro dalam **°/s** (float) | Lebih mudah dibaca, independen dari bit-shift register mentah jika driver berubah. |

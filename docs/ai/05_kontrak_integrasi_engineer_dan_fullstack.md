@@ -9,7 +9,7 @@
 ## 1. Kontrak AI ↔ Divisi Engineer (Tyas, Kenji, dkk.)
 
 ### 1.1 Fase Collecting Dataset (Minggu 2)
-Engineer menyediakan firmware sementara pada **ESP32-S3 SuperMini + BMI160** (contoh siap pakai tersedia di [`firmware_ai/esp32_s3_data_collector.ino`](../../firmware_ai/esp32_s3_data_collector.ino)) dengan ketentuan:
+Engineer menyediakan firmware sementara pada **ESP32-S3 SuperMini + GY-87 (MPU6050 + HMC5883L)** (contoh siap pakai tersedia di [`firmware_ai/esp32_s3_data_collector.ino`](../../firmware_ai/esp32_s3_data_collector.ino)) dengan ketentuan:
 - **Sampling Rate:** 50 Hz (tepat setiap 20 ms menggunakan `micros()`).
 - **Rentang Sensor:** Accelerometer `±8g`, Gyroscope `±500 dps`.
 - **Output Serial USB (115200 bps):**
@@ -22,7 +22,7 @@ Engineer menyediakan firmware sementara pada **ESP32-S3 SuperMini + BMI160** (co
 
 ### 1.2 Fase Integrasi TinyML di Firmware Utama (Minggu 3)
 Divisi AI akan menyerahkan 2 file header C++ **zero-dependency** (tidak perlu install library TFLite atau ML eksternal di Arduino IDE / PlatformIO):
-1. `firmware_ai/sos_features.h` — menghitung 34 fitur dari buffer 100 sampel BMI160.
+1. `firmware_ai/sos_features.h` — menghitung 38 fitur dari buffer 100 sampel GY-87 (MPU6050 + HMC5883L).
 2. `firmware_ai/sos_model.h` — model Random Forest terkompilasi ke fungsi C++ murni.
 
 **Cara panggil di firmware ESP32-S3 (hanya 4 baris kode):**
@@ -31,7 +31,7 @@ Divisi AI akan menyerahkan 2 file header C++ **zero-dependency** (tidak perlu in
 #include "sos_model.h"
 
 // 1. Kumpulkan 100 sampel (2 detik @ 50 Hz) ke array ax[100]..gz[100]
-// 2. Ekstrak 34 fitur
+// 2. Ekstrak 38 fitur
 float features[SOS_NUM_FEATURES];
 sos_extract_features(ax, ay, az, gx, gy, gz, SOS_WINDOW_SIZE, features);
 

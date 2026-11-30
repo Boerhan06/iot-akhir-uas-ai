@@ -37,7 +37,7 @@ from src.config import (
     SOS_PROB_THRESHOLD,
     WINDOW_SIZE,
 )
-from src.features import compute_urgency, extract_features_from_window
+from src.features import compute_urgency, extract_features_from_window, heading_to_compass_id, heading_to_compass_id
 
 DEFAULT_RTDB_URL = "https://smart-sos-wistband-default-rtdb.asia-southeast1.firebasedatabase.app"
 
@@ -95,11 +95,13 @@ def send_to_firebase(
     bpm: int,
     bpm_valid: bool,
     battery_pct: int = 88,
+    heading_deg: float = 23.33,
     auth_token: str | None = None,
 ) -> dict[str, object]:
     now_ms = int(time.time() * 1000)
     urgency = compute_urgency(sos_detected, bpm, bpm_valid)
     gesture = SOS_GESTURE_NAME if sos_detected else "none"
+    compass = heading_to_compass_id(heading_deg)
 
     device_status = {
         "status": "ONLINE",
@@ -108,6 +110,8 @@ def send_to_firebase(
         "battery_pct": battery_pct,
         "bpm": bpm,
         "bpm_valid": bpm_valid,
+        "heading_deg": round(heading_deg, 2),
+        "compass_dir": compass,
         "sos_active": sos_detected,
         "urgency": urgency,
         "model_version": MODEL_VERSION,
@@ -124,6 +128,8 @@ def send_to_firebase(
             "urgency": urgency,
             "bpm": bpm,
             "bpm_valid": bpm_valid,
+            "heading_deg": round(heading_deg, 2),
+            "compass_dir": compass,
             "inference_ms": inference_ms,
             "model_version": MODEL_VERSION,
             "acknowledged": False,

@@ -1,8 +1,14 @@
-"""Ekstraksi 34 fitur ringan dari 6-axis IMU (BMI160).
+"""Ekstraksi 38 fitur ringan dari sensor GY-87 (MPU6050 6-axis IMU + Roll/Pitch).
 
 Rumus di file ini dirancang 1:1 identik dengan implementasi C++ di
 `firmware_ai/sos_features.h` (menggunakan presisi float32 & populasi std)
 agar prediksi Python dan ESP32-S3 konsisten.
+
+Catatan Magnetometer (HMC5883L: MX, MY, MZ, Heading):
+  Tidak dimasukkan ke fitur klasifikasi agar model bersifat *heading-invariant*
+  (tidak berubah saat pengguna menghadap Utara/Selatan/Timur/Barat atau dekat
+  interferensi logam), namun Heading & Arah kompas tetap disertakan di payload
+  JSON MQTT/Firebase sebagai konteks orientasi.
 """
 
 from __future__ import annotations
@@ -74,9 +80,24 @@ def extract_features_from_window(window: np.ndarray) -> np.ndarray:
     ratio = float(np.float32(gyro_svm_rms) / (np.float32(acc_svm_std) + np.float32(0.05)))
     feats.append(ratio)
 
+    # 6. Orientation Roll & Pitch dalam derajat (4 fitur — sesuai output GY-87)
+    rad2deg = np.float32(57.2957795)
+    roll = np.arctan2(ay, az, dtype=np.float32) * rad2deg
+    pitch = np.arctan2(-ax, np.sqrt(ay * ay + az * az, dtype=np.float32), dtype=np.float32) * rad2deg
+    _, roll_std, roll_ptp = _axis_basic_stats(roll)
+    _, pitch_std, pitch_ptp = _axis_basic_stats(pitch)
+    feats.extend([roll_std, roll_ptp, pitch_std, pitch_ptp])
+
     out = np.asarray(feats, dtype=np.float32)
     assert out.shape == (NUM_FEATURES,), f"Expected {NUM_FEATURES}, got {out.shape}"
     return out
+
+
+def heading_to_compass_id(heading_deg: float) -> str:
+    """Konversi sudut heading (0-360 deg) dari GY-87 HMC5883L ke arah mata angin Indonesia."""
+    dirs = ["Utara", "Timur Laut", "Timur", "Tenggara", "Selatan", "Barat Daya", "Barat", "Barat Laut"]
+    idx = int(((heading_deg % 360.0) + 22.5) // 45.0) % 8
+    return dirs[idx]
 
 
 def compute_urgency(sos_detected: bool, bpm: float | None, bpm_valid: bool) -> str:

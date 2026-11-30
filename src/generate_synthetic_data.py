@@ -147,14 +147,40 @@ def simulate_activity(activity: str, duration_sec: float, rng: np.random.Generat
     else:
         raise ValueError(f"Aktivitas tidak dikenal: {activity}")
 
+    ax32 = np.clip(ax, -8.0, 8.0).astype(np.float32)
+    ay32 = np.clip(ay, -8.0, 8.0).astype(np.float32)
+    az32 = np.clip(az, -8.0, 8.0).astype(np.float32)
+    gx32 = np.clip(gx, -500.0, 500.0).astype(np.float32)
+    gy32 = np.clip(gy, -500.0, 500.0).astype(np.float32)
+    gz32 = np.clip(gz, -500.0, 500.0).astype(np.float32)
+
+    # Parameter tambahan khas modul GY-87 (Magnitude, Roll, Pitch, Magnetometer MX/MY/MZ & Heading)
+    acc_mag = np.sqrt(ax32**2 + ay32**2 + az32**2).astype(np.float32)
+    roll = (np.arctan2(ay32, az32) * np.float32(57.2957795)).astype(np.float32)
+    pitch = (np.arctan2(-ax32, np.sqrt(ay32**2 + az32**2)) * np.float32(57.2957795)).astype(np.float32)
+
+    base_heading = rng.uniform(0.0, 360.0)
+    heading = (base_heading + rng.normal(0.0, 3.0, n)) % 360.0
+    rad_h = np.deg2rad(heading)
+    mx = (75.0 * np.cos(rad_h) + rng.normal(0.0, 2.0, n)).astype(np.float32)
+    my = (75.0 * np.sin(rad_h) + rng.normal(0.0, 2.0, n)).astype(np.float32)
+    mz = rng.normal(-10.0, 2.5, n).astype(np.float32)
+
     return pd.DataFrame({
         "timestamp_ms": ts_ms,
-        "ax": np.clip(ax, -8.0, 8.0).astype(np.float32),
-        "ay": np.clip(ay, -8.0, 8.0).astype(np.float32),
-        "az": np.clip(az, -8.0, 8.0).astype(np.float32),
-        "gx": np.clip(gx, -500.0, 500.0).astype(np.float32),
-        "gy": np.clip(gy, -500.0, 500.0).astype(np.float32),
-        "gz": np.clip(gz, -500.0, 500.0).astype(np.float32),
+        "ax": ax32,
+        "ay": ay32,
+        "az": az32,
+        "acc_mag": acc_mag,
+        "gx": gx32,
+        "gy": gy32,
+        "gz": gz32,
+        "roll": roll,
+        "pitch": pitch,
+        "mx": mx,
+        "my": my,
+        "mz": mz,
+        "heading": heading.astype(np.float32),
     })
 
 

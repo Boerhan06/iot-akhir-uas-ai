@@ -1,6 +1,7 @@
 """Single source of truth konfigurasi Divisi AI — Smart SOS Gesture Wristband.
 
-Target Hardware: ESP32-S3 SuperMini + BMI160 (6-axis IMU) + Heartbeat (BPM) + MQTT.
+Target Hardware: ESP32-S3 SuperMini + GY-87 (MPU6050 6-axis IMU + HMC5883L Magnetometer)
+                 + Sensor Heartbeat (BPM) + LED & Buzzer + MQTT / Firebase RTDB.
 """
 
 from pathlib import Path
@@ -13,18 +14,19 @@ MODELS_DIR = ROOT_DIR / "outputs" / "models"
 REPORTS_DIR = ROOT_DIR / "outputs" / "reports"
 FIRMWARE_AI_DIR = ROOT_DIR / "firmware_ai"
 
-# Parameter Sensor BMI160 & Sliding Window
+# Parameter Sensor GY-87 (MPU6050 + HMC5883L) & Sliding Window
 SAMPLING_RATE_HZ = 50
 WINDOW_SECONDS = 2.0
 WINDOW_SIZE = int(SAMPLING_RATE_HZ * WINDOW_SECONDS)  # 100 sampel
 STEP_SIZE = WINDOW_SIZE // 2  # 50 sampel (overlap 50%, stride 1.0 detik)
 
-# Rentang Sensor BMI160
+# Rentang Sensor GY-87 (MPU6050)
 ACCEL_RANGE_G = 8.0
 GYRO_RANGE_DPS = 500.0
 
-# Kolom sinyal IMU 6-axis
+# Kolom sinyal IMU 6-axis (MPU6050 pada GY-87) & kolom opsional Magnetometer (HMC5883L)
 IMU_COLUMNS = ["ax", "ay", "az", "gx", "gy", "gz"]
+MAG_COLUMNS = ["mx", "my", "mz", "heading"]
 REQUIRED_RAW_COLUMNS = ["timestamp_ms", *IMU_COLUMNS, "label", "activity", "subject_id"]
 
 # Skema Kelas & Daftar Aktivitas
@@ -49,7 +51,7 @@ SOS_COOLDOWN_MS = 10_000
 BPM_HIGH_THRESHOLD = 110
 BPM_LOW_THRESHOLD = 50
 
-# Nama 34 Fitur (urutan WAJIB identik dengan firmware_ai/sos_features.h)
+# Nama 38 Fitur (urutan WAJIB identik dengan firmware_ai/sos_features.h)
 FEATURE_NAMES = [
     # Accel per-axis (9)
     "ax_mean", "ax_std", "ax_ptp",
@@ -59,12 +61,14 @@ FEATURE_NAMES = [
     "gx_mean", "gx_std", "gx_ptp", "gx_rms", "gx_zcr",
     "gy_mean", "gy_std", "gy_ptp", "gy_rms", "gy_zcr",
     "gz_mean", "gz_std", "gz_ptp", "gz_rms", "gz_zcr",
-    # Accel SVM (5)
+    # Accel Magnitude / SVM (5)
     "acc_svm_mean", "acc_svm_std", "acc_svm_max", "acc_svm_min", "acc_svm_rms",
     # Gyro SVM (4)
     "gyro_svm_mean", "gyro_svm_std", "gyro_svm_max", "gyro_svm_rms",
     # Energy ratio (1)
     "gyro_to_acc_energy_ratio",
+    # Orientation Roll & Pitch dari GY-87 Accel (4)
+    "roll_std", "roll_ptp", "pitch_std", "pitch_ptp",
 ]
 
 NUM_FEATURES = len(FEATURE_NAMES)

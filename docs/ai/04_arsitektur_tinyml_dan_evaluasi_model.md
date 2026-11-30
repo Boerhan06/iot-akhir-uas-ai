@@ -10,8 +10,8 @@
 
 ```mermaid
 flowchart LR
-    A["BMI160 6-Axis IMU\n(50 Hz, ±8g, ±500 dps)"] --> B["Ring Buffer\nWindow 2.0s (100 sampel)\nStride 1.0s (50 sampel)"]
-    B --> C["Feature Extraction (C++)\n34 Fitur Statistik Ringan"]
+    A["GY-87 (MPU6050 + HMC5883L)\n(50 Hz, ±8g, ±500 dps)"] --> B["Ring Buffer\nWindow 2.0s (100 sampel)\nStride 1.0s (50 sampel)"]
+    B --> C["Feature Extraction (C++)\n38 Fitur Statistik Ringan"]
     C --> D["TinyML Classifier\nRandom Forest (sos_model.h)"]
     D --> E{"P(SOS) >= 0.65\n& Cooldown Ready?"}
     E -- "Tidak" --> F["Status: NORMAL\n(Standby)"]
@@ -22,7 +22,7 @@ flowchart LR
 
 ---
 
-## 2. Rancangan Ekstraksi Fitur (34 Fitur Ringan — Identik Python & C++)
+## 2. Rancangan Ekstraksi Fitur (38 Fitur Ringan — Identik Python & C++)
 
 Seluruh fitur dipilih agar **ringan dihitung di ESP32-S3** (hanya operasi penjumlahan, perkalian, `sqrtf`, dan perbandingan — tanpa FFT berat) namun sangat diskriminatif terhadap gestur *Triple Wrist Twist*:
 
@@ -33,7 +33,7 @@ Untuk setiap sampel $i \in \{0, \dots, N-1\}$ ($N = 100$):
 - **Gyroscope Signal Vector Magnitude (SVM):**
   $$\text{gyro\_svm}_i = \sqrt{g_{x,i}^2 + g_{y,i}^2 + g_{z,i}^2}$$
 
-### 2.2 Daftar 34 Fitur Ekstraksi
+### 2.2 Daftar 38 Fitur Ekstraksi
 
 | Kelompok Sinyal | Fitur yang Diekstrak | Jumlah | Peran Membedakan SOS vs ADL |
 | :--- | :--- | :---: | :--- |

@@ -1,11 +1,15 @@
-"""Serial CSV Collector untuk mengambil dataset primer BMI160 dari ESP32-S3.
+"""Serial CSV Collector untuk mengambil dataset primer GY-87 (MPU6050 + HMC5883L) dari ESP32-S3.
+
+Mendukung 2 format baris Serial dari ESP32-S3:
+  - 7 kolom (IMU saja)  : timestamp_ms,ax,ay,az,gx,gy,gz
+  - 11 kolom (GY-87 full): timestamp_ms,ax,ay,az,gx,gy,gz,mx,my,mz,heading
 
 Contoh penggunaan:
   # Mode kontinu (untuk aktivitas normal / ADL selama 30 detik)
-  python -m src.collect_serial --port COM5 --subject S01 --activity adl_walking --mode continuous --duration 30
+  npm run data:collect -- --port COM5 --subject S01 --activity adl_walking --mode continuous --duration 30
 
   # Mode klip (untuk merekam 10 repetisi gestur SOS, masing-masing 2.5 detik)
-  python -m src.collect_serial --port COM5 --subject S01 --activity sos_wrist_twist --mode clip --clips 10 --duration 2.5
+  npm run data:collect -- --port COM5 --subject S01 --activity sos_wrist_twist --mode clip --clips 10 --duration 2.5
 """
 
 from __future__ import annotations
@@ -22,15 +26,20 @@ import serial
 from src.config import ACTIVITIES, DATA_RAW_DIR, SAMPLING_RATE_HZ
 
 
-def parse_imu_line(line: str) -> tuple[int, float, float, float, float, float, float] | None:
-    """Parse satu baris CSV `timestamp_ms,ax,ay,az,gx,gy,gz` dari Serial ESP32-S3."""
+def parse_imu_line(line: str) -> tuple[int, float, float, float, float, float, float, float, float, float, float] | None:
+    """Parse baris CSV 7 kolom (IMU), 11 kolom (IMU+Mag), atau 14 kolom (GY-87 full)."""
     parts = line.strip().split(",")
-    if len(parts) != 7:
+    if len(parts) not in (7, 11, 14):
         return None
     try:
         ts = int(float(parts[0]))
         vals = [float(p) for p in parts[1:]]
-        return ts, vals[0], vals[1], vals[2], vals[3], vals[4], vals[5]
+        if len(vals) == 6:
+            return ts, vals[0], vals[1], vals[2], vals[3], vals[4], vals[5], 0.0, 0.0, 0.0, 0.0
+        if len(vals) == 10:
+            return ts, vals[0], vals[1], vals[2], vals[3], vals[4], vals[5], vals[6], vals[7], vals[8], vals[9]
+        # 14 kolom: ts,ax,ay,az,acc_mag,gx,gy,gz,roll,pitch,mx,my,mz,heading
+        return ts, vals[0], vals[1], vals[2], vals[4], vals[5], vals[6], vals[9], vals[10], vals[11], vals[12]
     except ValueError:
         return None
 
@@ -52,8 +61,8 @@ def record_segment(
         parsed = parse_imu_line(raw)
         if parsed is None:
             continue
-        ts, ax, ay, az, gx, gy, gz = parsed
-        rows.append([ts, ax, ay, az, gx, gy, gz, label, activity, subject_id, session_id])
+        ts, ax, ay, az, gx, gy, gz, mx, my, mz, heading = parsed
+        rows.append([ts, ax, ay, az, gx, gy, gz, mx, my, mz, heading, label, activity, subject_id, session_id])
     return rows
 
 
@@ -61,6 +70,7 @@ def save_rows(out_path: Path, rows: list[list[object]]) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     header = [
         "timestamp_ms", "ax", "ay", "az", "gx", "gy", "gz",
+        "mx", "my", "mz", "heading",
         "label", "activity", "subject_id", "session_id",
     ]
     with out_path.open("w", newline="", encoding="utf-8") as f:
@@ -70,7 +80,7 @@ def save_rows(out_path: Path, rows: list[list[object]]) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Serial CSV Data Collector ESP32-S3 + BMI160")
+    parser = argparse.ArgumentParser(description="Serial CSV Data Collector ESP32-S3 + GY-87 (MPU6050 + HMC5883L)")
     parser.add_argument("--port", required=True, help="Port Serial (contoh: COM5 atau /dev/ttyACM0)")
     parser.add_argument("--baud", type=int, default=115200, help="Baud rate (default: 115200)")
     parser.add_argument("--subject", required=True, help="ID Partisipan (contoh: S01)")

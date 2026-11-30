@@ -1,8 +1,8 @@
 /*
  * Smart SOS Gesture Wristband — TinyML Feature Extraction (C++ Zero-Dependency)
- * Target: ESP32-S3 SuperMini + BMI160 (6-axis IMU @ 50 Hz, ±8g, ±500 dps)
+ * Target: ESP32-S3 SuperMini + GY-87 (MPU6050 6-axis IMU + HMC5883L Magnetometer)
  *
- * 1:1 identik dengan `src/features.py` (34 fitur statistik ringan).
+ * 1:1 identik dengan `src/features.py` (38 fitur statistik ringan: 6-axis IMU + Roll/Pitch).
  * Tidak memerlukan library eksternal selain <math.h> dan <stddef.h>.
  */
 
@@ -15,7 +15,7 @@
 #define SOS_SAMPLING_RATE_HZ   50
 #define SOS_WINDOW_SIZE        100
 #define SOS_STEP_SIZE          50
-#define SOS_NUM_FEATURES       34
+#define SOS_NUM_FEATURES       38
 #define SOS_BPM_HIGH_THRESHOLD 110
 #define SOS_BPM_LOW_THRESHOLD  50
 
@@ -164,6 +164,20 @@ static inline void sos_extract_features(
 
     // 5. Energy ratio (1 fitur)
     out_features[idx++] = gyro_rms / (acc_std + 0.05f);
+
+    // 6. Orientation Roll & Pitch dalam derajat dari GY-87 Accel (4 fitur)
+    float roll_buf[SOS_WINDOW_SIZE];
+    float pitch_buf[SOS_WINDOW_SIZE];
+    const float rad2deg = 57.2957795f;
+    for (size_t i = 0; i < n; ++i) {
+        roll_buf[i] = atan2f(ay[i], az[i]) * rad2deg;
+        pitch_buf[i] = atan2f(-ax[i], sqrtf(ay[i] * ay[i] + az[i] * az[i])) * rad2deg;
+    }
+    float dummy_mean = 0.0f;
+    _sos_axis_basic_stats(roll_buf, n, &dummy_mean, &out_features[idx], &out_features[idx + 1]);
+    idx += 2;
+    _sos_axis_basic_stats(pitch_buf, n, &dummy_mean, &out_features[idx], &out_features[idx + 1]);
+    idx += 2;
 }
 
 /*
@@ -178,6 +192,18 @@ static inline const char* sos_compute_urgency(bool sos_detected, int bpm, bool b
         return "CRITICAL";
     }
     return "HIGH";
+}
+
+/* Konversi Heading (0-360 deg) dari Magnetometer GY-87 ke arah mata angin Indonesia. */
+static inline const char* sos_heading_to_compass(float heading_deg) {
+    static const char* DIRS[8] = {
+        "Utara", "Timur Laut", "Timur", "Tenggara",
+        "Selatan", "Barat Daya", "Barat", "Barat Laut"
+    };
+    float h = fmodf(heading_deg, 360.0f);
+    if (h < 0.0f) h += 360.0f;
+    int idx = ((int)((h + 22.5f) / 45.0f)) % 8;
+    return DIRS[idx];
 }
 
 #endif  // SOS_FEATURES_H

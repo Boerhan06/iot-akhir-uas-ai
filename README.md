@@ -9,7 +9,7 @@
 
 <p>
   <img src="https://img.shields.io/badge/MCU-ESP32--S3%20SuperMini-E7352C?style=for-the-badge&logo=espressif&logoColor=white" alt="ESP32-S3" />
-  <img src="https://img.shields.io/badge/IMU-BMI160%206--Axis%2050Hz-2563EB?style=for-the-badge" alt="BMI160" />
+  <img src="https://img.shields.io/badge/IMU-GY--87%2010--DOF%2050Hz-2563EB?style=for-the-badge" alt="GY-87 (MPU6050 + HMC5883L)" />
   <img src="https://img.shields.io/badge/TinyML-Random%20Forest%207.31KB-16A34A?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="TinyML" />
   <img src="https://img.shields.io/badge/Database-Firebase%20RTDB-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" alt="Firebase" />
   <img src="https://img.shields.io/badge/Export-Zero--Dependency%20C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++" />
@@ -50,8 +50,8 @@ Model **Random Forest** diekspor menjadi file header C++ murni (*zero-dependency
 
 ```mermaid
 flowchart LR
-    A["BMI160 6-Axis IMU\n50 Hz (±8g, ±500 dps)"] --> B["Ring Buffer ESP32-S3\nWindow 2.0s (100 sampel)\nOverlap 50%"]
-    B --> C["sos_features.h\n34 Fitur Statistik Ringan"]
+    A["GY-87 (MPU6050 + HMC5883L)\n50 Hz (±8g, ±500 dps)"] --> B["Ring Buffer ESP32-S3\nWindow 2.0s (100 sampel)\nOverlap 50%"]
+    B --> C["sos_features.h\n38 Fitur Statistik Ringan"]
     C --> D["sos_model.h\nTinyML Random Forest\n(7.31 KB Pure C++)"]
     D --> E{"P(SOS) >= 0.533\n& Cooldown 10s?"}
     E -- "Tidak" --> F["Status: NORMAL"]
@@ -77,8 +77,8 @@ npm run setup
 
 | Perintah | Fungsi |
 | :--- | :--- |
-| `npm run data:synth` | Membuat dataset sintetis BMI160 realistis (6 subjek, 1 SOS + 8 ADL) di `data/raw/` |
-| `npm run data:preprocess` | Cleaning data, *sliding window* (2s, overlap 50%), & ekstraksi 34 fitur → `data/processed/features.csv` |
+| `npm run data:synth` | Membuat dataset sintetis GY-87 (MPU6050 + HMC5883L) realistis (6 subjek, 1 SOS + 8 ADL) di `data/raw/` |
+| `npm run data:preprocess` | Cleaning data, *sliding window* (2s, overlap 50%), & ekstraksi 38 fitur → `data/processed/features.csv` |
 | `npm run ai:train` | Benchmark 5 model (`GroupKFold`), hyperparameter tuning, optimasi threshold, & simpan 6 grafik PNG |
 | `npm run ai:export` | Konversi model `.joblib` → C++ header zero-dependency `firmware_ai/sos_model.h` |
 | `npm run ai:verify` | Uji parity 1:1 antara Python (`scikit-learn`) dan C++ (`g++`) pada 80 window mentah |
@@ -109,7 +109,7 @@ Setelah data real terkumpul, hapus file `data/raw/synth_*.csv`, lalu cukup jalan
 Seluruh eksplorasi data dan evaluasi model tersedia secara interaktif di **[`notebooks/01_sos_tinyml_experiment.ipynb`](notebooks/01_sos_tinyml_experiment.ipynb)**. Notebook ini memanggil langsung modul di `src/` sehingga tidak ada duplikasi kode dan 100% sinkron dengan `firmware_ai/sos_model.h`.
 
 ### 8 Tahap di Dalam Notebook (9 Grafik *Inline*)
-1. **Sinyal 6-Axis BMI160:** Plot `ax, ay, az` & `gx, gy, gz` membandingkan `sos_wrist_twist` vs 3 *hard-negative* ADL (`adl_writing`, `adl_waving`, `adl_clapping`).
+1. **Sinyal 6-Axis GY-87 (MPU6050 + HMC5883L):** Plot `ax, ay, az` & `gx, gy, gz` membandingkan `sos_wrist_twist` vs 3 *hard-negative* ADL (`adl_writing`, `adl_waving`, `adl_clapping`).
 2. **Distribusi Fitur & PCA 2D:** Histogram 4 fitur kunci + peta *scatter plot* PCA 2D klaster SOS vs 8 ADL.
 3. **Benchmark 5 Model ML Klasik:** Tabel metrik `GroupKFold`, Grouped Bar Chart, serta **ROC Curve (AUC)** & **Precision-Recall Curve (AP)**.
 4. **Hyperparameter Tuning & TinyML Trade-off:** Kurva F1-Score vs estimasi ukuran Flash ESP32-S3 (KB) + **Kurva Optimasi Threshold**.
@@ -205,12 +205,12 @@ Jalankan `npm run firebase:test` untuk langsung mengirim hasil inferensi TinyML 
 
 | No | Dokumen | Isi Ringkas |
 | :-: | :--- | :--- |
-| 1 | [01 — Studi Literatur & Dataset Eksternal](docs/ai/01_studi_literatur_dan_dataset_eksternal.md) | Sintesis 7 klaster referensi ilmiah diselaraskan ke ESP32-S3 + BMI160 & 5 dataset rujukan (WISDM, UCI HAR, SisFall, MobiAct, Opportunity) |
+| 1 | [01 — Studi Literatur & Dataset Eksternal](docs/ai/01_studi_literatur_dan_dataset_eksternal.md) | Sintesis 7 klaster referensi ilmiah diselaraskan ke ESP32-S3 + GY-87 (MPU6050 + HMC5883L) & 5 dataset rujukan (WISDM, UCI HAR, SisFall, MobiAct, Opportunity) |
 | 2 | [02 — Kandidat Gesture SOS & Keputusan](docs/ai/02_kandidat_gesture_sos_dan_keputusan.md) | Matriks perbandingan 4 kandidat gesture SOS & alasan mengunci **Triple Wrist Twist** |
-| 3 | [03 — Rancangan Collecting & Spesifikasi Sensor](docs/ai/03_rancangan_collecting_dataset_dan_spesifikasi_sensor.md) | Setting BMI160 (`50 Hz`, `±8g`, `±500 dps`), kuota per subjek, SOP lapangan, & pembagian tugas AI |
-| 4 | [04 — Arsitektur TinyML & Metode Evaluasi](docs/ai/04_arsitektur_tinyml_dan_evaluasi_model.md) | Formula 34 fitur ringan, kandidat ML klasik, *rule-based urgency* BPM, & evaluasi `GroupKFold` |
+| 3 | [03 — Rancangan Collecting & Spesifikasi Sensor](docs/ai/03_rancangan_collecting_dataset_dan_spesifikasi_sensor.md) | Setting GY-87 (MPU6050 + HMC5883L) (`50 Hz`, `±8g`, `±500 dps`), kuota per subjek, SOP lapangan, & pembagian tugas AI |
+| 4 | [04 — Arsitektur TinyML & Metode Evaluasi](docs/ai/04_arsitektur_tinyml_dan_evaluasi_model.md) | Formula 38 fitur ringan, kandidat ML klasik, *rule-based urgency* BPM, & evaluasi `GroupKFold` |
 | 5 | [05 — Kontrak Integrasi Engineer & Fullstack](docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md) | Kontrak format Serial CSV, API C++ `sos_predict_proba()`, dan payload JSON MQTT/Firebase |
-| 6 | [06 — Sintesis Seluruh Literatur & Kesimpulan Pilihan Teknis](docs/ai/06_sintesis_literatur_dan_kesimpulan_pilihan_teknis.md) | Rangkuman 7 klaster (33 referensi) → justifikasi ilmiah pemilihan model Random Forest, 34 fitur, library, & Firebase |
+| 6 | [06 — Sintesis Seluruh Literatur & Kesimpulan Pilihan Teknis](docs/ai/06_sintesis_literatur_dan_kesimpulan_pilihan_teknis.md) | Rangkuman 7 klaster (33 referensi) → justifikasi ilmiah pemilihan model Random Forest, 38 fitur, library, & Firebase |
 
 ---
 
@@ -229,17 +229,17 @@ iot-last/
 │   ├── run.mjs                                     # Node.js runner untuk seluruh perintah `npm run`
 │   └── push_to_github.ps1                          # Otomatisasi buat repo & push ke GitHub
 ├── src/
-│   ├── config.py                                   # Konfigurasi tunggal (50Hz, window, 34 fitur, BPM rules)
-│   ├── features.py                                 # Ekstraksi 34 fitur IMU (1:1 parity dengan C++)
+│   ├── config.py                                   # Konfigurasi tunggal (50Hz, window, 38 fitur, BPM rules)
+│   ├── features.py                                 # Ekstraksi 38 fitur IMU (1:1 parity dengan C++)
 │   ├── collect_serial.py                           # Serial CSV data collector untuk ESP32-S3
-│   ├── generate_synthetic_data.py                  # Generator dataset sintetis BMI160 + hard-negative
+│   ├── generate_synthetic_data.py                  # Generator dataset sintetis GY-87 (MPU6050 + HMC5883L) + hard-negative
 │   ├── preprocess.py                               # Cleaning, sliding window, & ekstraksi features.csv
 │   ├── train_benchmark.py                          # Benchmark, tuning, threshold optimization, & 6 grafik
 │   ├── export_tinyml.py                            # Konversi Random Forest -> firmware_ai/sos_model.h
 │   ├── verify_cpp_parity.py                        # Verifikasi parity 1:1 Python vs C++ (g++)
 │   └── firebase_bridge.py                          # Bridge & tester kirim/baca data ke Firebase RTDB
 ├── firmware_ai/
-│   ├── sos_features.h                              # Ekstraksi 34 fitur C++ zero-dependency
+│   ├── sos_features.h                              # Ekstraksi 38 fitur C++ zero-dependency
 │   ├── sos_model.h                                 # Model Random Forest terkompilasi (7.31 KB)
 │   ├── esp32_s3_data_collector.ino                 # Contoh firmware collecting 50 Hz
 │   └── esp32_s3_sos_inference.ino                  # Contoh firmware inferensi TinyML + BPM + MQTT

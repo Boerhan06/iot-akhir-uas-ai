@@ -47,7 +47,7 @@ switch (action) {
     break;
 
   case "data:synth":
-    run(pythonBin, ["-m", "src.generate_synthetic_data", ...extraArgs], "Generate dataset sintetis BMI160");
+    run(pythonBin, ["-m", "src.generate_synthetic_data", ...extraArgs], "Generate dataset sintetis GY-87 (MPU6050 + HMC5883L)");
     break;
 
   case "data:collect":
@@ -55,7 +55,7 @@ switch (action) {
     break;
 
   case "data:preprocess":
-    run(pythonBin, ["-m", "src.preprocess", ...extraArgs], "Preprocessing & ekstraksi 34 fitur IMU");
+    run(pythonBin, ["-m", "src.preprocess", ...extraArgs], "Preprocessing & ekstraksi 38 fitur IMU");
     break;
 
   case "ai:train":
