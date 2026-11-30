@@ -1,23 +1,214 @@
-# Smart SOS Gesture Wristband — Divisi AI (TinyML)
+<div align="center">
 
-**Proyek Akhir IoT × Machine Learning — Kelompok 2**  
-**Divisi AI:** Burhan (Koordinator), Rasya, Harun  
-**Target Hardware:** ESP32-S3 SuperMini + BMI160 (6-axis IMU) + Sensor Heartbeat (PPG) + LED & Buzzer + MQTT
+<img src="assets/logo.png" alt="Smart SOS Gesture Wristband Logo" width="140" />
 
-Repositori ini berisi seluruh deliverable **PR Minggu 1**, pipeline **Machine Learning & TinyML (Python)**, alat **Serial CSV Data Collector**, serta file **C++ Header Zero-Dependency** (`sos_features.h` & `sos_model.h`) yang siap diintegrasikan oleh Divisi Engineer ke firmware **ESP32-S3 SuperMini**.
+# Smart SOS Gesture Wristband — AI & TinyML
+
+**Sistem Pengenalan Gerakan Permintaan Bantuan Berbasis TinyML, ESP32-S3, dan Firebase IoT**  
+*Proyek Akhir UAS IoT × Machine Learning — Kelompok 2 (Divisi AI)*
+
+<p>
+  <img src="https://img.shields.io/badge/MCU-ESP32--S3%20SuperMini-E7352C?style=for-the-badge&logo=espressif&logoColor=white" alt="ESP32-S3" />
+  <img src="https://img.shields.io/badge/IMU-BMI160%206--Axis%2050Hz-2563EB?style=for-the-badge" alt="BMI160" />
+  <img src="https://img.shields.io/badge/TinyML-Random%20Forest%207.31KB-16A34A?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="TinyML" />
+  <img src="https://img.shields.io/badge/Database-Firebase%20RTDB-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" alt="Firebase" />
+  <img src="https://img.shields.io/badge/Export-Zero--Dependency%20C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++" />
+  <img src="https://img.shields.io/badge/CLI-npm%20scripts-CB3837?style=for-the-badge&logo=npm&logoColor=white" alt="npm" />
+</p>
+
+[Arsitektur](#-arsitektur-sistem) •
+[Perintah npm](#-perintah-singkat-npm-run) •
+[Notebook & Grafik](#-eksperimen-interaktif-ipynb--galeri-evaluasi) •
+[Firebase RTDB](#-integrasi-firebase-realtime-database) •
+[Integrasi Tim](#-panduan-integrasi-antardivisi) •
+[Dokumen PR Minggu 1](#-dokumentasi-pr-minggu-1-divisi-ai)
+
+</div>
 
 ---
 
-## Ringkasan Keputusan Teknis Divisi AI
+## Ringkasan Proyek
 
-| Aspek | Keputusan Terkunci |
+**Smart SOS Gesture Wristband** adalah prototipe gelang pintar (*screenless wearable*) yang mampu mengenali gerakan permintaan bantuan (**Triple Wrist Twist** — pronasi–supinasi pergelangan tangan 3× cepat dalam ~1.5–2 detik) secara **lokal di mikrokontroler ESP32-S3 SuperMini** tanpa bergantung pada koneksi internet saat inferensi.
+
+Model **Random Forest** diekspor menjadi file header C++ murni (*zero-dependency*) sehingga dapat langsung di-`#include` pada Arduino IDE / PlatformIO tanpa runtime berat. Sensor **Heartbeat (BPM)** digunakan sebagai **verifikasi sekunder (*rule-based urgency*)** untuk mencegah *motion artifact* PPG saat tangan bergerak, lalu hasilnya diteruskan ke **MQTT / Firebase Realtime Database**.
+
+### Highlight Performa Model Saat Ini
+
+| Metrik Evaluasi | Hasil Terverifikasi | Keterangan |
+| :--- | :---: | :--- |
+| **Model Terpilih (Tuned)** | `RandomForest_Tiny` | `n_estimators=15`, `max_depth=4`, `GroupKFold` per subjek |
+| **Threshold Optimal** | **`0.533`** | Hasil optimasi kurva *Precision-Recall* (bukan tebakan manual) |
+| **CV F1-Score / Recall SOS** | **`1.0000` / `100%`** | Diuji pada 6 subjek (990 windows, termasuk 3 *hard-negative* ADL) |
+| **False Alarm Rate (FAR)** | **`0.00%`** | Nol salah deteksi pada 8 aktivitas harian (jalan, mengetik, melambai, dll.) |
+| **Ukuran TinyML C++ (`sos_model.h`)** | **`7.31 KB`** | 15 pohon, 119 node total, murni C++ tanpa library ML tambahan |
+| **Parity Python vs C++ (`g++`)** | **`100.00%` (80/80)** | Selisih probabilitas maksimum `0.0000000` |
+
+---
+
+## Arsitektur Sistem
+
+```mermaid
+flowchart LR
+    A["BMI160 6-Axis IMU\n50 Hz (±8g, ±500 dps)"] --> B["Ring Buffer ESP32-S3\nWindow 2.0s (100 sampel)\nOverlap 50%"]
+    B --> C["sos_features.h\n34 Fitur Statistik Ringan"]
+    C --> D["sos_model.h\nTinyML Random Forest\n(7.31 KB Pure C++)"]
+    D --> E{"P(SOS) >= 0.533\n& Cooldown 10s?"}
+    E -- "Tidak" --> F["Status: NORMAL"]
+    E -- "Ya" --> G["Aktifkan LED + Buzzer Lokal"]
+    G --> H["Sensor Heartbeat (BPM)\nRule-Based Urgency"]
+    H --> I["MQTT / Firebase RTDB\n(smart-sos-wistband)"]
+    I --> J["Dashboard Monitoring\n& Notifikasi Caregiver"]
+```
+
+---
+
+## Perintah Singkat (`npm run`)
+
+Seluruh perintah panjang Python, Jupyter Notebook, Firebase CLI, dan GitHub sudah dibungkus rapi melalui **`package.json`** + **`scripts/run.mjs`** (Node.js) dan otomatis mengatur `OPENBLAS_NUM_THREADS=1` agar stabil di Windows.
+
+### Setup Awal (Cukup Sekali)
+```powershell
+npm run setup
+```
+*(Membuat virtual environment `.venv` dengan `uv` dan memasang seluruh paket dari `requirements.txt`.)*
+
+### Daftar Lengkap Perintah `npm`
+
+| Perintah | Fungsi |
 | :--- | :--- |
-| **Gesture SOS Utama** | **Triple Wrist Twist** (pronasi–supinasi pergelangan tangan 3× cepat dalam ~1.5–2 detik). Cadangan: *Rapid Triple Shake*. |
-| **Skema Klasifikasi** | Biner: `SOS (1)` vs `Normal (0)` dengan metadata 8 sub-aktivitas ADL untuk analisis *False Alarm Rate (FAR)*. |
-| **Sensor Input TinyML** | **BMI160 6-axis IMU** (`ax, ay, az` dalam $g$ [±8g]; `gx, gy, gz` dalam °/s [±500 dps]) @ **50 Hz**. |
-| **Peran Heartbeat (BPM)** | **Rule-based secondary verification** pasca-deteksi gestur untuk menentukan tingkat urgensi (`NORMAL`, `HIGH`, `CRITICAL`) pada payload MQTT — menghindari *motion artifact* PPG saat tangan berputar. |
-| **Sliding Window & Fitur** | Window **2.0 detik (100 sampel)**, overlap **50% (stride 1.0 detik)** → **34 fitur statistik ringan** (identik 1:1 antara Python dan C++). |
-| **Model & Export TinyML** | Benchmark ML klasik (*Random Forest, Decision Tree, Extra Trees, Linear SVM, Logistic Regression*) via **GroupKFold per subjek**. Model utama **Random Forest** diekspor ke C++ header murni (`sos_model.h`, zero-dependency). |
+| `npm run data:synth` | Membuat dataset sintetis BMI160 realistis (6 subjek, 1 SOS + 8 ADL) di `data/raw/` |
+| `npm run data:preprocess` | Cleaning data, *sliding window* (2s, overlap 50%), & ekstraksi 34 fitur → `data/processed/features.csv` |
+| `npm run ai:train` | Benchmark 5 model (`GroupKFold`), hyperparameter tuning, optimasi threshold, & simpan 6 grafik PNG |
+| `npm run ai:export` | Konversi model `.joblib` → C++ header zero-dependency `firmware_ai/sos_model.h` |
+| `npm run ai:verify` | Uji parity 1:1 antara Python (`scikit-learn`) dan C++ (`g++`) pada 80 window mentah |
+| **`npm run ai:all`** | **Jalankan seluruh pipeline AI sekaligus** (`preprocess` → `train` → `export` → `verify`) |
+| `npm run notebook:run` | Eksekusi ulang `notebooks/01_sos_tinyml_experiment.ipynb` & render seluruh 9 grafik *inline* |
+| `npm run firebase:test` | Simulasi inferensi gestur SOS (`bpm=124`) → kirim `CRITICAL` ke Firebase RTDB & baca balik |
+| `npm run firebase:normal` | Simulasi aktivitas normal (`adl_walking`, `bpm=78`) → update status `NORMAL` di Firebase RTDB |
+| `npm run firebase:read` | Membaca status perangkat terkini & 3 riwayat event SOS terakhir dari Firebase RTDB |
+| `npm run firebase:deploy` | Deploy aturan validasi `database.rules.json` ke project `smart-sos-wistband` |
+| `npm run git:push` | Buat repo GitHub / commit & push perubahan menggunakan `scripts/push_to_github.ps1` |
+
+### Merekam Data Primer dari Gelang ESP32-S3 (Minggu 2–3)
+Gunakan `--` untuk meneruskan argumen ke `collect_serial.py`:
+```powershell
+# Rekam 10 klip SOS (masing-masing 2.5 detik per tekan Enter)
+npm run data:collect -- --port COM5 --subject S01 --activity sos_wrist_twist --mode clip --clips 10 --duration 2.5
+
+# Rekam aktivitas normal (ADL) kontinu 30 detik
+npm run data:collect -- --port COM5 --subject S01 --activity adl_walking --mode continuous --duration 30
+```
+Setelah data real terkumpul, hapus file `data/raw/synth_*.csv`, lalu cukup jalankan **`npm run ai:all`** untuk memperbarui model dan `firmware_ai/sos_model.h`.
+
+---
+
+## Eksperimen Interaktif (`.ipynb`) & Galeri Evaluasi
+
+Seluruh eksplorasi data dan evaluasi model tersedia secara interaktif di **[`notebooks/01_sos_tinyml_experiment.ipynb`](notebooks/01_sos_tinyml_experiment.ipynb)**. Notebook ini memanggil langsung modul di `src/` sehingga tidak ada duplikasi kode dan 100% sinkron dengan `firmware_ai/sos_model.h`.
+
+### 8 Tahap di Dalam Notebook (9 Grafik *Inline*)
+1. **Sinyal 6-Axis BMI160:** Plot `ax, ay, az` & `gx, gy, gz` membandingkan `sos_wrist_twist` vs 3 *hard-negative* ADL (`adl_writing`, `adl_waving`, `adl_clapping`).
+2. **Distribusi Fitur & PCA 2D:** Histogram 4 fitur kunci + peta *scatter plot* PCA 2D klaster SOS vs 8 ADL.
+3. **Benchmark 5 Model ML Klasik:** Tabel metrik `GroupKFold`, Grouped Bar Chart, serta **ROC Curve (AUC)** & **Precision-Recall Curve (AP)**.
+4. **Hyperparameter Tuning & TinyML Trade-off:** Kurva F1-Score vs estimasi ukuran Flash ESP32-S3 (KB) + **Kurva Optimasi Threshold**.
+5. **Learning Curve:** Diagnostik *overfitting/underfitting* terhadap jumlah data training.
+6. **Evaluasi Detail:** **Dual Confusion Matrix** (jumlah & %), **Recall SOS vs False Alarm per ADL**, dan **Top-15 Feature Importance**.
+7. **Export TinyML & Parity Test:** Export `firmware_ai/sos_model.h` + uji kecocokan C++ via `g++`.
+8. **Simulasi Heartbeat (BPM) & Payload MQTT:** Pengujian logika urgency `NORMAL` / `HIGH` / `CRITICAL`.
+
+### Galeri Hasil Evaluasi (`outputs/reports/`)
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="outputs/reports/confusion_matrix.png" alt="Confusion Matrix" />
+      <p align="center"><b>Dual Confusion Matrix (Count & %)</b></p>
+    </td>
+    <td width="50%">
+      <img src="outputs/reports/roc_pr_curves.png" alt="ROC & PR Curves" />
+      <p align="center"><b>ROC Curve (AUC) & Precision-Recall Curve</b></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="outputs/reports/tinyml_tradeoff.png" alt="TinyML Trade-off" />
+      <p align="center"><b>TinyML Trade-off: F1-Score vs Ukuran Flash (KB)</b></p>
+    </td>
+    <td width="50%">
+      <img src="outputs/reports/feature_importance.png" alt="Top-15 Feature Importance" />
+      <p align="center"><b>Top-15 Fitur Paling Berpengaruh</b></p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Integrasi Firebase Realtime Database
+
+Project Firebase aktif sudah disiapkan dan tervalidasi skema melalui [`database.rules.json`](database.rules.json):
+
+- **Project ID:** `smart-sos-wistband` (Spark Plan)
+- **Region:** `asia-southeast1` (Singapore)
+- **Database URL:** `https://smart-sos-wistband-default-rtdb.asia-southeast1.firebasedatabase.app`
+
+### Struktur JSON Tervalidasi
+```json
+{
+  "devices": {
+    "wristband-01": {
+      "status": "ONLINE",
+      "owner_name": "Pengguna Prototipe 1",
+      "last_seen_ms": 1795996419344,
+      "battery_pct": 88,
+      "bpm": 124,
+      "bpm_valid": true,
+      "sos_active": true,
+      "urgency": "CRITICAL",
+      "model_version": "rf_v1.0"
+    }
+  },
+  "sos_events": {
+    "wristband-01": {
+      "-P7dicms6vf5iJDB_D5l": {
+        "timestamp_ms": 1795996419344,
+        "sos_detected": true,
+        "gesture": "triple_wrist_twist",
+        "confidence": 1.0,
+        "urgency": "CRITICAL",
+        "bpm": 124,
+        "bpm_valid": true,
+        "inference_ms": 19.04,
+        "model_version": "rf_v1.0",
+        "acknowledged": false
+      }
+    }
+  }
+}
+```
+Jalankan `npm run firebase:test` untuk langsung mengirim hasil inferensi TinyML ke Firebase, dan `npm run firebase:read` untuk membaca balik datanya.
+
+---
+
+## Panduan Integrasi Antardivisi
+
+- **Divisi Engineer (Tyas, Kenji, dkk.):**
+  - Salin [`firmware_ai/sos_features.h`](firmware_ai/sos_features.h) dan [`firmware_ai/sos_model.h`](firmware_ai/sos_model.h) ke folder project Arduino IDE / PlatformIO (zero-dependency, cukup `<math.h>`).
+  - Gunakan [`firmware_ai/esp32_s3_data_collector.ino`](firmware_ai/esp32_s3_data_collector.ino) untuk sesi rekam data 50 Hz, dan [`firmware_ai/esp32_s3_sos_inference.ino`](firmware_ai/esp32_s3_sos_inference.ino) sebagai referensi integrasi inferensi TinyML.
+- **Divisi Fullstack (Alif, Dapin, Bob):**
+  - Spesifikasi topik MQTT (`smart-sos/device/<id>/alert` & `/telemetry`), struktur payload JSON, serta node Firebase RTDB (`devices/` & `sos_events/`) terdokumentasi di [`docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md`](docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md).
+
+---
+
+## Dokumentasi PR Minggu 1 (Divisi AI)
+
+| No | Dokumen | Isi Ringkas |
+| :-: | :--- | :--- |
+| 1 | [01 — Studi Literatur & Dataset Eksternal](docs/ai/01_studi_literatur_dan_dataset_eksternal.md) | Sintesis 7 klaster referensi ilmiah diselaraskan ke ESP32-S3 + BMI160 & 5 dataset rujukan (WISDM, UCI HAR, SisFall, MobiAct, Opportunity) |
+| 2 | [02 — Kandidat Gesture SOS & Keputusan](docs/ai/02_kandidat_gesture_sos_dan_keputusan.md) | Matriks perbandingan 4 kandidat gesture SOS & alasan mengunci **Triple Wrist Twist** |
+| 3 | [03 — Rancangan Collecting & Spesifikasi Sensor](docs/ai/03_rancangan_collecting_dataset_dan_spesifikasi_sensor.md) | Setting BMI160 (`50 Hz`, `±8g`, `±500 dps`), kuota per subjek, SOP lapangan, & pembagian tugas AI |
+| 4 | [04 — Arsitektur TinyML & Metode Evaluasi](docs/ai/04_arsitektur_tinyml_dan_evaluasi_model.md) | Formula 34 fitur ringan, kandidat ML klasik, *rule-based urgency* BPM, & evaluasi `GroupKFold` |
+| 5 | [05 — Kontrak Integrasi Engineer & Fullstack](docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md) | Kontrak format Serial CSV, API C++ `sos_predict_proba()`, dan payload JSON MQTT/Firebase |
 
 ---
 
@@ -25,114 +216,44 @@ Repositori ini berisi seluruh deliverable **PR Minggu 1**, pipeline **Machine Le
 
 ```text
 iot-last/
-├── README.md
-├── requirements.txt
+├── assets/
+│   └── logo.png                                    # Logo utama bersudut melengkung
 ├── docs/
-│   ├── MASTER_LITERATUR_PROJECT_IOT_GELANG_SOS.md      # Kumpulan 7 klaster referensi ilmiah
-│   └── ai/                                             # Deliverable PR Minggu 1 Divisi AI
-│       ├── 01_studi_literatur_dan_dataset_eksternal.md
-│       ├── 02_kandidat_gesture_sos_dan_keputusan.md
-│       ├── 03_rancangan_collecting_dataset_dan_spesifikasi_sensor.md
-│       ├── 04_arsitektur_tinyml_dan_evaluasi_model.md
-│       └── 05_kontrak_integrasi_engineer_dan_fullstack.md
+│   ├── MASTER_LITERATUR_PROJECT_IOT_GELANG_SOS.md  # Master 7 klaster literatur
+│   └── ai/                                         # 5 dokumen deliverable PR Minggu 1
 ├── notebooks/
-│   └── 01_sos_tinyml_experiment.ipynb                  # Notebook eksperimen interaktif (visualisasi, training, export)
-├── src/                                                # Pipeline Python Divisi AI
-│   ├── config.py                                       # Konfigurasi tunggal (50Hz, window, fitur, BPM rules)
-│   ├── features.py                                     # Ekstraksi 34 fitur IMU (1:1 parity dengan C++)
-│   ├── collect_serial.py                               # Rekam data primer dari ESP32-S3 via Serial USB -> CSV
-│   ├── generate_synthetic_data.py                      # Generator data sintetis BMI160 untuk verifikasi pipeline
-│   ├── preprocess.py                                   # Cleaning, sliding window, ekstraksi features.csv
-│   ├── train_benchmark.py                              # Benchmark GroupKFold + Confusion Matrix + FAR per ADL
-│   ├── export_tinyml.py                                # Konversi RandomForest .joblib -> firmware_ai/sos_model.h
-│   └── verify_cpp_parity.py                            # Uji parity Python vs C++ otomatis menggunakan g++
-├── firmware_ai/                                        # Output C++ siap pakai untuk Divisi Engineer
-│   ├── sos_features.h                                  # Ekstraksi 34 fitur C++ zero-dependency
-│   ├── sos_model.h                                     # Model TinyML Random Forest auto-generated
-│   ├── esp32_s3_data_collector.ino                     # Contoh firmware 50 Hz untuk sesi collecting dataset
-│   └── esp32_s3_sos_inference.ino                      # Contoh firmware inferensi TinyML + LED/Buzzer + MQTT JSON
-├── data/
-│   ├── raw/                                            # Dataset mentah CSV per sesi/subjek
-│   └── processed/                                      # features.csv hasil windowing & ekstraksi fitur
-└── outputs/
-    ├── models/                                         # random_forest_tiny.joblib
-    └── reports/                                        # benchmark_summary.csv/json, false_alarm_by_adl.csv, grafik PNG
+│   └── 01_sos_tinyml_experiment.ipynb              # Notebook eksperimen interaktif (9 grafik inline)
+├── scripts/
+│   ├── run.mjs                                     # Node.js runner untuk seluruh perintah `npm run`
+│   └── push_to_github.ps1                          # Otomatisasi buat repo & push ke GitHub
+├── src/
+│   ├── config.py                                   # Konfigurasi tunggal (50Hz, window, 34 fitur, BPM rules)
+│   ├── features.py                                 # Ekstraksi 34 fitur IMU (1:1 parity dengan C++)
+│   ├── collect_serial.py                           # Serial CSV data collector untuk ESP32-S3
+│   ├── generate_synthetic_data.py                  # Generator dataset sintetis BMI160 + hard-negative
+│   ├── preprocess.py                               # Cleaning, sliding window, & ekstraksi features.csv
+│   ├── train_benchmark.py                          # Benchmark, tuning, threshold optimization, & 6 grafik
+│   ├── export_tinyml.py                            # Konversi Random Forest -> firmware_ai/sos_model.h
+│   ├── verify_cpp_parity.py                        # Verifikasi parity 1:1 Python vs C++ (g++)
+│   └── firebase_bridge.py                          # Bridge & tester kirim/baca data ke Firebase RTDB
+├── firmware_ai/
+│   ├── sos_features.h                              # Ekstraksi 34 fitur C++ zero-dependency
+│   ├── sos_model.h                                 # Model Random Forest terkompilasi (7.31 KB)
+│   ├── esp32_s3_data_collector.ino                 # Contoh firmware collecting 50 Hz
+│   └── esp32_s3_sos_inference.ino                  # Contoh firmware inferensi TinyML + BPM + MQTT
+├── outputs/
+│   ├── models/                                     # random_forest_tiny.joblib + training_metadata.json
+│   └── reports/                                    # CSV, JSON, & 6 grafik evaluasi PNG
+├── package.json                                    # Daftar perintah singkat `npm run`
+├── requirements.txt                                # Dependensi Python
+├── firebase.json & .firebaserc                     # Konfigurasi Firebase CLI (`smart-sos-wistband`)
+└── database.rules.json                             # Rules validasi skema Firebase RTDB
 ```
 
 ---
 
-## Dokumentasi PR Minggu 1 (Siap Share ke Tim & Proposal)
+## Tim Proyek (Kelompok 2)
 
-1. [01 — Studi Literatur & Referensi Dataset Eksternal](docs/ai/01_studi_literatur_dan_dataset_eksternal.md)
-2. [02 — Analisis 4 Kandidat Gesture SOS & Keputusan Final](docs/ai/02_kandidat_gesture_sos_dan_keputusan.md)
-3. [03 — Rancangan Collecting Dataset & Spesifikasi Sensor BMI160](docs/ai/03_rancangan_collecting_dataset_dan_spesifikasi_sensor.md)
-4. [04 — Arsitektur TinyML, Ekstraksi 34 Fitur, & Metode Evaluasi](docs/ai/04_arsitektur_tinyml_dan_evaluasi_model.md)
-5. [05 — Kontrak Integrasi untuk Divisi Engineer & Fullstack](docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md)
-
----
-
-## Quickstart (Menjalankan Pipeline AI)
-
-### 1. Setup Virtual Environment
-
-```powershell
-# Menggunakan uv (disarankan)
-uv venv .venv
-uv pip install --python .venv\Scripts\python.exe -r requirements.txt
-
-# Atau menggunakan pip standar
-python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-```
-
-### 2. Verifikasi Pipeline End-to-End (Data Sintetis)
-
-```powershell
-# 1. Buat dataset sintetis BMI160 (6 subjek, 1 SOS + 8 ADL)
-.venv\Scripts\python.exe -m src.generate_synthetic_data
-
-# 2. Preprocessing + sliding window (2s, overlap 50%) + ekstraksi 34 fitur
-.venv\Scripts\python.exe -m src.preprocess
-
-# 3. Benchmark ML klasik (GroupKFold per subjek) + simpan model & grafik evaluasi
-.venv\Scripts\python.exe -m src.train_benchmark
-
-# 4. Export model Random Forest ke C++ header zero-dependency (firmware_ai/sos_model.h)
-.venv\Scripts\python.exe -m src.export_tinyml
-
-# 5. Verifikasi 100% parity antara Python (scikit-learn) dan C++ (g++)
-.venv\Scripts\python.exe -m src.verify_cpp_parity
-```
-
-### 3. Alur Saat Data Primer ESP32-S3 Sudah Siap (Minggu 2–3)
-
-1. Hapus data sintetis sementara di `data/raw/` (`synth_*.csv`).
-2. Flash `firmware_ai/esp32_s3_data_collector.ino` (disesuaikan driver BMI160 dari Divisi Engineer) ke ESP32-S3 SuperMini.
-3. Rekam data primer via Serial USB:
-   ```powershell
-   # Rekam 10 klip SOS (masing-masing 2.5 detik per tekan Enter)
-   .venv\Scripts\python.exe -m src.collect_serial --port COM5 --subject S01 --activity sos_wrist_twist --mode clip --clips 10 --duration 2.5
-
-   # Rekam aktivitas normal (ADL) kontinu 30 detik
-   .venv\Scripts\python.exe -m src.collect_serial --port COM5 --subject S01 --activity adl_walking --mode continuous --duration 30
-   ```
-4. Jalankan ulang langkah `preprocess` → `train_benchmark` → `export_tinyml` → `verify_cpp_parity`.
-5. Serahkan `firmware_ai/sos_features.h` dan `firmware_ai/sos_model.h` yang sudah ter-update ke Divisi Engineer.
-
----
-
-## Panduan Singkat Integrasi Antardivisi
-
-- **Untuk Divisi Engineer (Tyas & Kenji):**
-  - Cukup salin `firmware_ai/sos_features.h` dan `firmware_ai/sos_model.h` ke folder project Arduino IDE / PlatformIO (tidak perlu install library ML tambahan).
-  - Lihat contoh pemakaian lengkap di `firmware_ai/esp32_s3_sos_inference.ino`.
-- **Untuk Divisi Fullstack (Alif, Dapin, Bob):**
-  - Struktur topik MQTT (`smart-sos/device/<id>/alert` & `/telemetry`) dan format JSON (`sos_detected`, `gesture`, `confidence`, `urgency`, `bpm`, `bpm_valid`, `inference_ms`, `model_version`) tercantum lengkap di [Kontrak Integrasi](docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md).
-
----
-
-## Status Verifikasi Saat Ini
-
-- **Pipeline Sintetis (6 subjek, 990 windows):** `RandomForest_Tiny` (20 trees, max_depth 7) tervalidasi dengan `GroupKFold` dan menghasilkan `outputs/reports/confusion_matrix.png`, `feature_importance.png`, `benchmark_summary.csv`, serta `false_alarm_by_adl.csv`.
-- **Ukuran Model TinyML (`firmware_ai/sos_model.h`):** **5.12 KB** (20 trees, 76 total nodes, zero-dependency).
-- **Parity Python vs C++ (`g++ -O2 -std=c++17`):** **80/80 (100.00%)** identik, selisih probabilitas maksimum `0.0000000`.
+- **Divisi AI:** Burhan *(Koordinator)*, Rasya, Harun
+- **Divisi Engineer:** Tyas & Kenji *(Koordinator)*, Zulfa, Nelah, Bayu, Diki, Faiz
+- **Divisi Fullstack:** Alif *(Koordinator)*, Dapin, Bob

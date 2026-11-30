@@ -1,0 +1,77 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "devices": {
+      "$deviceId": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['status', 'last_seen_ms', 'sos_active', 'urgency'])",
+        "status": {
+          ".validate": "newData.isString() && (newData.val() == 'ONLINE' || newData.val() == 'OFFLINE')"
+        },
+        "last_seen_ms": {
+          ".validate": "newData.isNumber() && newData.val() > 0"
+        },
+        "sos_active": {
+          ".validate": "newData.isBoolean()"
+        },
+        "urgency": {
+          ".validate": "newData.isString() && (newData.val() == 'NORMAL' || newData.val() == 'HIGH' || newData.val() == 'CRITICAL')"
+        },
+        "bpm": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250"
+        },
+        "bpm_valid": {
+          ".validate": "newData.isBoolean()"
+        },
+        "battery_pct": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+        },
+        "model_version": {
+          ".validate": "newData.isString()"
+        }
+      }
+    },
+    "sos_events": {
+      "$deviceId": {
+        ".read": true,
+        ".indexOn": ["timestamp_ms", "urgency", "acknowledged"],
+        "$eventId": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['timestamp_ms', 'sos_detected', 'gesture', 'confidence', 'urgency'])",
+          "timestamp_ms": {
+            ".validate": "newData.isNumber() && newData.val() > 0"
+          },
+          "sos_detected": {
+            ".validate": "newData.isBoolean()"
+          },
+          "gesture": {
+            ".validate": "newData.isString()"
+          },
+          "confidence": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+          },
+          "urgency": {
+            ".validate": "newData.isString() && (newData.val() == 'NORMAL' || newData.val() == 'HIGH' || newData.val() == 'CRITICAL')"
+          },
+          "bpm": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250"
+          },
+          "bpm_valid": {
+            ".validate": "newData.isBoolean()"
+          },
+          "inference_ms": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "model_version": {
+            ".validate": "newData.isString()"
+          },
+          "acknowledged": {
+            ".validate": "newData.isBoolean()"
+          }
+        }
+      }
+    }
+  }
+}

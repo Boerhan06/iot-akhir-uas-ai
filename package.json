@@ -1,0 +1,23 @@
+{
+  "name": "smart-sos-wristband-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Smart SOS Gesture Wristband — Pipeline TinyML, Notebook Evaluasi, C++ Header ESP32-S3, dan Integrasi Firebase RTDB (Kelompok 2)",
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/run.mjs setup",
+    "data:synth": "node scripts/run.mjs data:synth",
+    "data:collect": "node scripts/run.mjs data:collect",
+    "data:preprocess": "node scripts/run.mjs data:preprocess",
+    "ai:train": "node scripts/run.mjs ai:train",
+    "ai:export": "node scripts/run.mjs ai:export",
+    "ai:verify": "node scripts/run.mjs ai:verify",
+    "ai:all": "node scripts/run.mjs ai:all",
+    "notebook:run": "node scripts/run.mjs notebook:run",
+    "firebase:test": "node scripts/run.mjs firebase:test",
+    "firebase:normal": "node scripts/run.mjs firebase:normal",
+    "firebase:read": "node scripts/run.mjs firebase:read",
+    "firebase:deploy": "node scripts/run.mjs firebase:deploy",
+    "git:push": "node scripts/run.mjs git:push"
+  }
+}
