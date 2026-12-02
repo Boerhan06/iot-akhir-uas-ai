@@ -66,6 +66,10 @@ switch (action) {
     run(pythonBin, ["-m", "src.plot_realtime", ...extraArgs], "Grafik realtime GY-87 via Wi-Fi (SOS-Collector)");
     break;
 
+  case "data:clean":
+    run(pythonBin, ["-m", "src.clean_dataset", ...extraArgs], "Cleaning & audit dataset IMU menggunakan Polars");
+    break;
+
   case "data:preprocess":
     run(pythonBin, ["-m", "src.preprocess", ...extraArgs], "Preprocessing & ekstraksi 38 fitur IMU");
     break;

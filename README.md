@@ -16,6 +16,8 @@
   <img src="https://img.shields.io/badge/CLI-npm%20scripts-CB3837?style=for-the-badge&logo=npm&logoColor=white" alt="npm" />
 </p>
 
+[Panduan Instalasi](instalisasi.md) •
+[Panduan Cleaning Data](cleaning.md) •
 [Panduan Presentasi & Q&A](PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md) •
 [Panduan Ambil Data Wi-Fi](PANDUAN_SOS_DATA_STUDIO_WIFI.md) •
 [Arsitektur](#-arsitektur-sistem) •
@@ -85,6 +87,7 @@ npm run setup
 | **`npm run wifi:studio`** | **Membuka Web Studio Pengambilan Data Wi-Fi 50 Hz (anti-lag, 1 klik per gerakan, support laptop & HP)** |
 | `npm run wifi:collect` | Rekam data GY-87 via Wi-Fi hotspot `SOS-Collector` lewat terminal (mode mentah atau berlabel ML) |
 | `npm run wifi:plot` | Grafik realtime GY-87 via Wi-Fi hotspot `SOS-Collector` (Matplotlib) |
+| **`npm run data:clean`** | **Cleaning & audit dataset mentah dengan `Polars` → `data/cleaned/` & `cleaning_report.csv`** |
 | `npm run data:preprocess` | Cleaning data, *sliding window* (2s, overlap 50%), & ekstraksi 38 fitur → `data/processed/features.csv` |
 | `npm run ai:train` | Benchmark 5 model (`GroupKFold`), hyperparameter tuning, optimasi threshold, & simpan 6 grafik PNG |
 | `npm run ai:export` | Konversi model `.joblib` → C++ header zero-dependency `firmware_ai/sos_model.h` |
@@ -107,7 +110,30 @@ npm run data:collect -- --port COM5 --subject S01 --activity sos_wrist_twist --m
 # Rekam aktivitas normal (ADL) kontinu 30 detik
 npm run data:collect -- --port COM5 --subject S01 --activity adl_walking --mode continuous --duration 30
 ```
-Setelah data real terkumpul, hapus file `data/raw/synth_*.csv`, lalu cukup jalankan **`npm run ai:all`** untuk memperbarui model dan `firmware_ai/sos_model.h`.
+Setelah data real terkumpul, ikuti langkah cleaning & training lewat terminal di bawah ini.
+
+### Step-by-Step Cleaning Data (`uv` + `Polars`) & Training Lewat Terminal
+
+> Panduan lengkap beserta flowchart dan penjelasan aturan validasi tersedia di **[`cleaning.md`](cleaning.md)**, sedangkan daftar software & script download lengkap ada di **[`instalisasi.md`](instalisasi.md)**.
+
+```powershell
+# 1. Install Polars ke .venv proyek menggunakan uv (cukup sekali)
+uv pip install --python .venv\Scripts\python.exe polars
+
+# 2. Pisahkan data sintetis lama agar model dilatih 100% dari rekaman asli
+New-Item -ItemType Directory -Force -Path "data\synth_archive" | Out-Null
+Move-Item -Path "data\raw\synth_*.csv" -Destination "data\synth_archive\" -ErrorAction SilentlyContinue
+
+# 3. Jalankan script cleaning Polars (data/raw/ -> data/cleaned/ + outputs/reports/cleaning_report.csv)
+npm run data:clean
+# (Atau langsung: .\.venv\Scripts\python.exe -m src.clean_dataset)
+
+# 4. Ekstraksi 38 fitur dari data bersih, lalu latih ulang, export sos_model.h, & verifikasi C++
+.\.venv\Scripts\python.exe -m src.preprocess --raw-dir data/cleaned
+npm run ai:train
+npm run ai:export
+npm run ai:verify
+```
 
 ---
 
@@ -254,6 +280,8 @@ Proyek ini berlandaskan **37 referensi ilmiah tervalidasi**, terdiri dari **33 r
 
 ```text
 iot-last/
+├── instalisasi.md                                  # Daftar software, script download, & cek environment
+├── cleaning.md                                     # Flowchart & panduan cleaning data dengan uv + Polars
 ├── PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md             # Panduan lengkap justifikasi arsitektur & 22 Q&A sidang dosen
 ├── PANDUAN_SOS_DATA_STUDIO_WIFI.md                 # Panduan lengkap web pengambilan data Wi-Fi 50 Hz di lab
 ├── assets/
@@ -272,6 +300,7 @@ iot-last/
 │   ├── features.py                                 # Ekstraksi 38 fitur IMU (1:1 parity dengan C++)
 │   ├── collect_serial.py                           # Serial CSV data collector untuk ESP32-S3
 │   ├── generate_synthetic_data.py                  # Generator dataset sintetis GY-87 (MPU6050 + HMC5883L) + hard-negative
+│   ├── clean_dataset.py                            # Cleaning & audit dataset IMU berbasis Polars -> data/cleaned/
 │   ├── preprocess.py                               # Cleaning, sliding window, & ekstraksi features.csv
 │   ├── train_benchmark.py                          # Benchmark, tuning, threshold optimization, & 6 grafik
 │   ├── export_tinyml.py                            # Konversi Random Forest -> firmware_ai/sos_model.h

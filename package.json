@@ -11,6 +11,7 @@
     "wifi:studio": "node scripts/run.mjs wifi:studio",
     "wifi:collect": "node scripts/run.mjs wifi:collect",
     "wifi:plot": "node scripts/run.mjs wifi:plot",
+    "data:clean": "node scripts/run.mjs data:clean",
     "data:preprocess": "node scripts/run.mjs data:preprocess",
     "ai:train": "node scripts/run.mjs ai:train",
     "ai:export": "node scripts/run.mjs ai:export",
