@@ -10,18 +10,20 @@
 <p>
   <img src="https://img.shields.io/badge/MCU-ESP32--S3%20SuperMini-E7352C?style=for-the-badge&logo=espressif&logoColor=white" alt="ESP32-S3" />
   <img src="https://img.shields.io/badge/IMU-GY--87%2010--DOF%2050Hz-2563EB?style=for-the-badge" alt="GY-87 (MPU6050 + HMC5883L)" />
-  <img src="https://img.shields.io/badge/TinyML-Random%20Forest%207.31KB-16A34A?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="TinyML" />
+  <img src="https://img.shields.io/badge/TinyML-Random%20Forest%203.08KB-16A34A?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="TinyML" />
   <img src="https://img.shields.io/badge/Database-Firebase%20RTDB-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" alt="Firebase" />
   <img src="https://img.shields.io/badge/Export-Zero--Dependency%20C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++" />
   <img src="https://img.shields.io/badge/CLI-npm%20scripts-CB3837?style=for-the-badge&logo=npm&logoColor=white" alt="npm" />
 </p>
 
+[Panduan Presentasi & Q&A](PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md) •
+[Panduan Ambil Data Wi-Fi](PANDUAN_SOS_DATA_STUDIO_WIFI.md) •
 [Arsitektur](#-arsitektur-sistem) •
 [Perintah npm](#-perintah-singkat-npm-run) •
 [Notebook & Grafik](#-eksperimen-interaktif-ipynb--galeri-evaluasi) •
 [Firebase RTDB](#-integrasi-firebase-realtime-database) •
-[Integrasi Tim](#-panduan-integrasi-antardivisi) •
-[Dokumen PR Minggu 1](#-dokumentasi-pr-minggu-1-divisi-ai)
+[Referensi Ilmiah](#-referensi-ilmiah-utama) •
+[Dokumen PR](#-dokumentasi-pr-minggu-1-divisi-ai)
 
 </div>
 
@@ -37,12 +39,14 @@ Model **Random Forest** diekspor menjadi file header C++ murni (*zero-dependency
 
 | Metrik Evaluasi | Hasil Terverifikasi | Keterangan |
 | :--- | :---: | :--- |
-| **Model Terpilih (Tuned)** | `RandomForest_Tiny` | `n_estimators=15`, `max_depth=4`, `GroupKFold` per subjek |
-| **Threshold Optimal** | **`0.533`** | Hasil optimasi kurva *Precision-Recall* (bukan tebakan manual) |
-| **CV F1-Score / Recall SOS** | **`1.0000` / `100%`** | Diuji pada 6 subjek (990 windows, termasuk 3 *hard-negative* ADL) |
-| **False Alarm Rate (FAR)** | **`0.00%`** | Nol salah deteksi pada 8 aktivitas harian (jalan, mengetik, melambai, dll.) |
-| **Ukuran TinyML C++ (`sos_model.h`)** | **`7.31 KB`** | 15 pohon, 119 node total, murni C++ tanpa library ML tambahan |
+| **Model Terpilih (Tuned)** | `RandomForest_Tiny` | `n_estimators=5`, `max_depth=4`, `GroupKFold` per subjek |
+| **Threshold Optimal** | **`0.60`** | Hasil optimasi kurva *Precision-Recall* (bukan tebakan manual) |
+| **CV F1-Score / Recall SOS** | **`0.9948` / `98.96%`** | Diuji pada 6 subjek (990 windows, termasuk 3 *hard-negative* ADL) |
+| **False Alarm Rate (FAR)** | **`0.00%`** | Nol salah deteksi (0/894) pada 8 aktivitas harian (jalan, mengetik, melambai, dll.) |
+| **Ukuran TinyML C++ (`sos_model.h`)** | **`3.08 KB`** | 5 pohon, 41 node total, murni C++ tanpa library ML tambahan |
 | **Parity Python vs C++ (`g++`)** | **`100.00%` (80/80)** | Selisih probabilitas maksimum `0.0000000` |
+
+> **Persiapan Presentasi / Sidang Dosen:** Baca panduan lengkap justifikasi model, fitur, GY-87, Firebase, dan bank 22 pertanyaan kritis dosen di **[`PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md`](PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md)**.
 
 ---
 
@@ -51,12 +55,12 @@ Model **Random Forest** diekspor menjadi file header C++ murni (*zero-dependency
 ```mermaid
 flowchart LR
     A["GY-87 (MPU6050 + HMC5883L)\n50 Hz (±8g, ±500 dps)"] --> B["Ring Buffer ESP32-S3\nWindow 2.0s (100 sampel)\nOverlap 50%"]
-    B --> C["sos_features.h\n38 Fitur Statistik Ringan"]
-    C --> D["sos_model.h\nTinyML Random Forest\n(7.31 KB Pure C++)"]
-    D --> E{"P(SOS) >= 0.533\n& Cooldown 10s?"}
+    B --> C["sos_features.h\n38 Fitur Statistik & Roll/Pitch"]
+    C --> D["sos_model.h\nTinyML Random Forest\n(3.08 KB Pure C++)"]
+    D --> E{"P(SOS) >= 0.60\n& Cooldown 10s?"}
     E -- "Tidak" --> F["Status: NORMAL"]
     E -- "Ya" --> G["Aktifkan LED + Buzzer Lokal"]
-    G --> H["Sensor Heartbeat (BPM)\nRule-Based Urgency"]
+    G --> H["Sensor Heartbeat (BPM)\nInertial Gating & Urgency"]
     H --> I["MQTT / Firebase RTDB\n(smart-sos-wistband)"]
     I --> J["Dashboard Monitoring\n& Notifikasi Caregiver"]
 ```
@@ -78,6 +82,9 @@ npm run setup
 | Perintah | Fungsi |
 | :--- | :--- |
 | `npm run data:synth` | Membuat dataset sintetis GY-87 (MPU6050 + HMC5883L) realistis (6 subjek, 1 SOS + 8 ADL) di `data/raw/` |
+| **`npm run wifi:studio`** | **Membuka Web Studio Pengambilan Data Wi-Fi 50 Hz (anti-lag, 1 klik per gerakan, support laptop & HP)** |
+| `npm run wifi:collect` | Rekam data GY-87 via Wi-Fi hotspot `SOS-Collector` lewat terminal (mode mentah atau berlabel ML) |
+| `npm run wifi:plot` | Grafik realtime GY-87 via Wi-Fi hotspot `SOS-Collector` (Matplotlib) |
 | `npm run data:preprocess` | Cleaning data, *sliding window* (2s, overlap 50%), & ekstraksi 38 fitur → `data/processed/features.csv` |
 | `npm run ai:train` | Benchmark 5 model (`GroupKFold`), hyperparameter tuning, optimasi threshold, & simpan 6 grafik PNG |
 | `npm run ai:export` | Konversi model `.joblib` → C++ header zero-dependency `firmware_ai/sos_model.h` |
@@ -164,6 +171,10 @@ Project Firebase aktif sudah disiapkan dan tervalidasi skema melalui [`database.
       "battery_pct": 88,
       "bpm": 124,
       "bpm_valid": true,
+      "roll_deg": 10.51,
+      "pitch_deg": 9.68,
+      "heading_deg": 23.33,
+      "compass_dir": "Timur Laut",
       "sos_active": true,
       "urgency": "CRITICAL",
       "model_version": "rf_v1.0"
@@ -194,8 +205,8 @@ Jalankan `npm run firebase:test` untuk langsung mengirim hasil inferensi TinyML 
 ## Panduan Integrasi Antardivisi
 
 - **Divisi Engineer (Tyas, Kenji, dkk.):**
-  - Salin [`firmware_ai/sos_features.h`](firmware_ai/sos_features.h) dan [`firmware_ai/sos_model.h`](firmware_ai/sos_model.h) ke folder project Arduino IDE / PlatformIO (zero-dependency, cukup `<math.h>`).
-  - Gunakan [`firmware_ai/esp32_s3_data_collector.ino`](firmware_ai/esp32_s3_data_collector.ino) untuk sesi rekam data 50 Hz, dan [`firmware_ai/esp32_s3_sos_inference.ino`](firmware_ai/esp32_s3_sos_inference.ino) sebagai referensi integrasi inferensi TinyML.
+  - Salin 4 header *zero-dependency* di folder `firmware_ai/`: [`gy87_driver.h`](firmware_ai/gy87_driver.h) (driver I2C real MPU6050 + auto-detect HMC5883L/QMC5883L), [`heartbeat_driver.h`](firmware_ai/heartbeat_driver.h) (MAX30102 + *Inertial Gating*), [`sos_features.h`](firmware_ai/sos_features.h), dan [`sos_model.h`](firmware_ai/sos_model.h) ke project Arduino IDE / PlatformIO.
+  - Gunakan [`firmware_ai/esp32_s3_data_collector.ino`](firmware_ai/esp32_s3_data_collector.ino) untuk sesi rekam data 50 Hz, dan [`firmware_ai/esp32_s3_sos_inference.ino`](firmware_ai/esp32_s3_sos_inference.ino) sebagai firmware produksi penuh (NTP WIB, LiPo ADC real, Wi-Fi non-blocking, Firebase HTTPS).
 - **Divisi Fullstack (Alif, Dapin, Bob):**
   - Spesifikasi topik MQTT (`smart-sos/device/<id>/alert` & `/telemetry`), struktur payload JSON, serta node Firebase RTDB (`devices/` & `sos_events/`) terdokumentasi di [`docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md`](docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md).
 
@@ -211,6 +222,31 @@ Jalankan `npm run firebase:test` untuk langsung mengirim hasil inferensi TinyML 
 | 4 | [04 — Arsitektur TinyML & Metode Evaluasi](docs/ai/04_arsitektur_tinyml_dan_evaluasi_model.md) | Formula 38 fitur ringan, kandidat ML klasik, *rule-based urgency* BPM, & evaluasi `GroupKFold` |
 | 5 | [05 — Kontrak Integrasi Engineer & Fullstack](docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md) | Kontrak format Serial CSV, API C++ `sos_predict_proba()`, dan payload JSON MQTT/Firebase |
 | 6 | [06 — Sintesis Seluruh Literatur & Kesimpulan Pilihan Teknis](docs/ai/06_sintesis_literatur_dan_kesimpulan_pilihan_teknis.md) | Rangkuman 7 klaster (33 referensi) → justifikasi ilmiah pemilihan model Random Forest, 38 fitur, library, & Firebase |
+| ★ | **[Panduan Presentasi & Q&A Sidang Dosen](PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md)** | **Justifikasi lengkap model, fitur, GY-87, gestur, Firebase, & bank 22 pertanyaan kritis/jebakan dosen** |
+| ★ | **[Panduan SOS Data Studio (Wi-Fi 50 Hz)](PANDUAN_SOS_DATA_STUDIO_WIFI.md)** | **SOP lengkap pemakaian web pengambilan data Wi-Fi anti-lag, kalibrasi 1x, 9 gerakan, & troubleshooting lab** |
+
+---
+
+## Referensi Ilmiah Utama
+
+Proyek ini berlandaskan **37 referensi ilmiah tervalidasi**, terdiri dari **33 referensi inti** yang dipetakan dalam 7 klaster di [`docs/MASTER_LITERATUR_PROJECT_IOT_GELANG_SOS.md`](docs/MASTER_LITERATUR_PROJECT_IOT_GELANG_SOS.md) ditambah **4 studi empiris TinyML/ESP32/MPU6050 terbaru (2025–2026)** hasil penyaringan folder `docs/all refrensi/` *(20 PDF lain di folder tersebut yang bertema NLP/LLM/RAG dan industri non-wearable sengaja dikecualikan agar ruang lingkup riset tetap fokus)*:
+
+### A. 4 Referensi Baru Tervalidasi dari `docs/all refrensi/` (2025–2026)
+
+| No | Penulis & Tahun | Judul & Publikasi | Kontribusi Langsung untuk Proyek |
+| :-: | :--- | :--- | :--- |
+| 1 | **Gupta & Shivhare (2025)** | [*Embedded TinyML for Predictive Maintenance: Vibration Analysis on ESP32*](docs/all%20refrensi/01_Gupta_2025_TinyML_ESP32_Vibration_Analysis.pdf) — *IJCMA*, Vol. 2(2), pp. 1–17 | Benchmark empiris pada ESP32: 1D-CNN butuh **172 KB Flash / 52 KB RAM / 13 ms** dan CNN-LSTM butuh **268 KB Flash / 84 KB RAM / 26 ms** — memvalidasi keunggulan ekstrem Random Forest kita (**3.08 KB**, ~55–87× lebih ringan). |
+| 2 | **Gao et al. (2025)** | [*An edge-deployable TinyML approach enhanced by transfer learning*](docs/all%20refrensi/02_Gao_2025_ESP32S3_TinyML_TransferLearning_Bearing.pdf) — *Science China Technological Sciences*, 68(12) | Benchmark langsung di **ESP32-S3**: Res-CNN-LSTM INT8 memakan **73 KB Flash, 74.2 KB RAM, 44.9 ms, 119 mA** (88.28% acc). Memvalidasi ESP32-S3 sebagai MCU TinyML sekaligus membuktikan model pohon jauh lebih hemat daya untuk gelang. |
+| 3 | **Mohan et al. (2026)** | [*AI-Based Fault Detection Using FFT-Based Vibration Analysis and Edge AI*](docs/all%20refrensi/05_Mohan_2026_EdgeAI_FFT_Multisensor_EV_Motors.pdf) — *ICIPAI 2026 (AISR 211)* | Menggunakan kombinasi hardware **identik: MPU6050 + ESP32-S3** dengan fitur magnitudo vektor `sqrt(ax²+ay²+az²)` & RMS untuk inferensi Edge AI mandiri tanpa cloud (MLP 20–30 KB). |
+| 4 | **Okoro et al. (2026)** | [*TinyML-Optimised Multimodal LSTM for Unsupervised Anomaly Detection in Smart Home IoT*](docs/all%20refrensi/TinyML-Optimised%20Multimodal%20Lstm%20for%20Unsupervised%20Anomaly%20Detection%20in%20Smart%20Home%20IoT%20Systems.pdf) — *FUDMA Journal of Sciences*, 10(20), pp. 145–156 | Menunjukkan risiko LSTM unsupervised pada IoT: model 196 KB terlalu berat untuk MCU (butuh Raspberry Pi 4) dan menghasilkan **Precision hanya 8.79% (3.994 false positives)** — menguatkan keputusan kita memakai **supervised Random Forest + optimasi threshold PR-Curve**. |
+
+### B. Rangkuman 7 Klaster Referensi Inti (`MASTER_LITERATUR_PROJECT_IOT_GELANG_SOS.md`)
+
+- **Klaster 1 — TinyML & Edge Wearable:** Ali & Akhtar (2026), Saha et al. (2022), Ray (2022), Warden & Situnayake (2019), David et al. (2021) — *justifikasi model ringan berbasis pohon & inferensi on-device*.
+- **Klaster 2 — Sistem Darurat / SOS & IoT Wearable:** Sangeetha et al. (2023), Akram et al. (2019), Bhardwaj et al. (2022) — *arsitektur gelang panik, aktuator lokal, & integrasi cloud/notifikasi*.
+- **Klaster 3 & 4 — HAR Pergelangan Tangan & Benchmark Dataset:** Anguita et al. (2013 — UCI HAR), Weiss et al. (2019 — WISDM), Sucerquia et al. (2017 — SisFall), Chatzaki et al. (2016 — MobiAct), Casilari et al. (2017), Roggen et al. (2010 — Opportunity) — *dasar 50 Hz, sliding window 2.0s overlap 50%, fitur statistik, & evaluasi `GroupKFold`*.
+- **Klaster 5 — Sensor PPG & Motion Artifact:** Salehizadeh et al. (2016), Tamura (2019) — *dasar pemisahan BPM sebagai verifikasi sekunder + Inertial Gating*.
+- **Klaster 6 & 7 — ESP32, GY-87/MPU6050, MQTT, & Firebase RTDB:** Maier et al. (2017), Kurniawan (2019), OASIS MQTT 3.1.1/5.0, Dokumentasi Resmi Espressif ESP32-S3 & Firebase Realtime Database.
 
 ---
 
@@ -218,10 +254,13 @@ Jalankan `npm run firebase:test` untuk langsung mengirim hasil inferensi TinyML 
 
 ```text
 iot-last/
+├── PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md             # Panduan lengkap justifikasi arsitektur & 22 Q&A sidang dosen
+├── PANDUAN_SOS_DATA_STUDIO_WIFI.md                 # Panduan lengkap web pengambilan data Wi-Fi 50 Hz di lab
 ├── assets/
 │   └── logo.png                                    # Logo utama bersudut melengkung
 ├── docs/
-│   ├── MASTER_LITERATUR_PROJECT_IOT_GELANG_SOS.md  # Master 7 klaster literatur
+│   ├── MASTER_LITERATUR_PROJECT_IOT_GELANG_SOS.md  # Master 7 klaster literatur (33 referensi inti)
+│   ├── all refrensi/                               # Koleksi PDF referensi (termasuk 4 studi baru 2025–2026)
 │   └── ai/                                         # 6 dokumen deliverable & sintesis literatur Divisi AI
 ├── notebooks/
 │   └── 01_sos_tinyml_experiment.ipynb              # Notebook eksperimen interaktif (9 grafik inline)
@@ -239,10 +278,12 @@ iot-last/
 │   ├── verify_cpp_parity.py                        # Verifikasi parity 1:1 Python vs C++ (g++)
 │   └── firebase_bridge.py                          # Bridge & tester kirim/baca data ke Firebase RTDB
 ├── firmware_ai/
+│   ├── gy87_driver.h                               # Driver I2C murni MPU6050 + auto-detect HMC5883L/QMC5883L
+│   ├── heartbeat_driver.h                          # Driver I2C MAX30102 + Inertial Gating (anti motion artifact)
 │   ├── sos_features.h                              # Ekstraksi 38 fitur C++ zero-dependency
-│   ├── sos_model.h                                 # Model Random Forest terkompilasi (7.31 KB)
-│   ├── esp32_s3_data_collector.ino                 # Contoh firmware collecting 50 Hz
-│   └── esp32_s3_sos_inference.ino                  # Contoh firmware inferensi TinyML + BPM + MQTT
+│   ├── sos_model.h                                 # Model Random Forest terkompilasi (3.08 KB)
+│   ├── esp32_s3_data_collector.ino                 # Firmware collecting 50 Hz (14 kolom GY-87)
+│   └── esp32_s3_sos_inference.ino                  # Firmware produksi TinyML + BPM + NTP + LiPo ADC + Firebase
 ├── outputs/
 │   ├── models/                                     # random_forest_tiny.joblib + training_metadata.json
 │   └── reports/                                    # CSV, JSON, & 6 grafik evaluasi PNG

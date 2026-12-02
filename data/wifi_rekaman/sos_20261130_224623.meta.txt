@@ -1,0 +1,14 @@
+host=192.168.4.1:5000
+mulai=2026-11-30 22:46:24
+# HELLO device=wristband-01 fw=collector-1.0 rate_hz=50 mpu=0x68 whoami=0x68 mag=HMC5883L
+# READY Kirim START. Getar 3x = diam, getar panjang = putar, getar 2x = rekam.
+# CAL_STILL Tahan pergelangan DIAM. Jangan digerakkan sampai fase ini selesai.
+# CAL_STILL_RESULT ok=1 std_dps=2.30,0.94,0.36 gyro_bias=-2.286,2.093,0.773 accel_bias=-0.0060,-0.0105,-0.0874
+# CAL_MAG Putar pergelangan PELAN membentuk lingkaran. Mulai setelah getar panjang.
+# CAL_MAG_WARN Putaran kurang. Offset kompas tidak dipakai.
+# CAL_MAG_RESULT ok=0 range_uT=0.6,0.4,1.7 offset_uT=0.00,0.00,0.00
+# CAL_OK
+# STREAM_START
+# STAT samples=615 sent=615 dropped=0 unsent=0 i2c_fail=0 mag_fail=0 late=0 max_depth=1
+UTUH. 615 sampel, tidak ada yang dibuang. Interval antar sampel 20..20 ms.
+baris=615 missed=0

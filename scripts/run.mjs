@@ -54,6 +54,18 @@ switch (action) {
     run(pythonBin, ["-m", "src.collect_serial", ...extraArgs], "Rekam data primer ESP32-S3 via Serial USB");
     break;
 
+  case "wifi:studio":
+    run(pythonBin, ["-m", "src.wifi_studio", ...extraArgs], "Membuka Smart SOS Wi-Fi Data Collection Studio (50 Hz Anti-Lag)");
+    break;
+
+  case "wifi:collect":
+    run(pythonBin, ["-m", "src.collect_wifi", ...extraArgs], "Rekam data primer GY-87 via Wi-Fi (SOS-Collector)");
+    break;
+
+  case "wifi:plot":
+    run(pythonBin, ["-m", "src.plot_realtime", ...extraArgs], "Grafik realtime GY-87 via Wi-Fi (SOS-Collector)");
+    break;
+
   case "data:preprocess":
     run(pythonBin, ["-m", "src.preprocess", ...extraArgs], "Preprocessing & ekstraksi 38 fitur IMU");
     break;

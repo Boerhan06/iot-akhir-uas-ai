@@ -1,0 +1,10 @@
+host=192.168.4.1:5000
+mulai=2026-11-30 22:55:53
+# HELLO device=wristband-01 fw=collector-1.0 rate_hz=50 mpu=0x68 whoami=0x68 mag=HMC5883L
+# READY Kirim START. Getar 3x = diam, getar panjang = putar, getar 2x = rekam.
+# CAL_STILL Tahan pergelangan DIAM. Jangan digerakkan sampai fase ini selesai.
+# CAL_STILL_RESULT ok=1 std_dps=1.12,0.76,0.63 gyro_bias=-1.416,2.205,1.189 accel_bias=0.0039,-0.0317,-0.0719
+# CAL_MAG Putar pergelangan PELAN membentuk lingkaran. Mulai setelah getar panjang.
+# SOCKET [WinError 10053] An established connection was aborted by the software in your host machine
+ADA YANG HILANG: tidak ada baris data.
+baris=0 missed=0
