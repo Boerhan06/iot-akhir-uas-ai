@@ -1,6 +1,6 @@
-    model,accuracy,precision_sos,recall_sos,f1_sos,roc_auc,pr_auc,false_alarm_rate,tp,fp,tn,fn
-ExtraTrees_Tiny,1.0,1.0,1.0,1.0,1.0,1.0,0.0,96,0,894,0
-LinearSVM,1.0,1.0,1.0,1.0,1.0,1.0,0.0,96,0,894,0
-LogisticRegression,1.0,1.0,1.0,1.0,1.0,1.0,0.0,96,0,894,0
-RandomForest_Tiny,0.998,1.0,0.9792,0.9895,0.9999,0.9994,0.0,94,0,894,2
-DecisionTree_Tiny,0.9909,0.9394,0.9688,0.9538,0.9842,0.9711,0.0067,93,6,888,3
+model,accuracy,precision_sos,recall_sos,f1_sos,roc_auc,pr_auc,false_alarm_rate,tp,fp,tn,fn
+RandomForest_Tiny,0.9866,0.9317,0.8884,0.9095,0.9905,0.9595,0.0054,191,14,2597,24
+LogisticRegression,0.9844,0.8519,0.9628,0.9039,0.9907,0.9583,0.0138,207,36,2575,8
+ExtraTrees_Tiny,0.9823,0.8947,0.8698,0.8821,0.9944,0.9506,0.0084,187,22,2589,28
+LinearSVM,0.9752,0.7935,0.9116,0.8485,0.9868,0.9285,0.0195,196,51,2560,19
+DecisionTree_Tiny,0.9745,0.8593,0.7953,0.8261,0.8924,0.7014,0.0107,171,28,2583,44

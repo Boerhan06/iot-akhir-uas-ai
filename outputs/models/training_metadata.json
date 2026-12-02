@@ -1,8 +1,8 @@
 {
   "best_params": {
     "n_estimators": 5,
-    "max_depth": 4
+    "max_depth": 8
   },
-  "optimal_threshold": 0.6,
-  "cv_f1_tuned": 0.9948
+  "optimal_threshold": 0.4,
+  "cv_f1_tuned": 0.9265
 }
