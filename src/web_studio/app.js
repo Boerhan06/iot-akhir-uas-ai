@@ -20,6 +20,8 @@
     mode: "wifi",
     wifiSsid: "",
     onEsp32Wifi: false,
+    serialPort: "",
+    serialPorts: [],
     host: "192.168.4.1",
     port: 5000,
     httpPort: 8765,
@@ -53,8 +55,66 @@
     gx: new Float32Array(MAX_POINTS),
     gy: new Float32Array(MAX_POINTS),
     gz: new Float32Array(MAX_POINTS),
+    omega: new Float32Array(MAX_POINTS),
     dirty: false,
   };
+
+  // Cache warna & ukuran canvas agar drawScope nol forced-reflow (anti-lag)
+  const chartCache = {
+    bg: "#141417",
+    grid: "#2F2F35",
+    fill: "rgba(201, 201, 210, 0.13)",
+    muted: "#9A9AA6",
+    colors: ["#F2F2F5", "#9A9AA6", "#FF847A"],
+    accW: 0,
+    accH: 0,
+    gyroW: 0,
+    gyroH: 0,
+    omegaW: 0,
+    omegaH: 0,
+  };
+
+  function refreshChartThemeCache() {
+    const styles = getComputedStyle(document.documentElement);
+    chartCache.bg = styles.getPropertyValue("--chart-bg").trim() || "#141417";
+    chartCache.grid = styles.getPropertyValue("--chart-grid").trim() || "#2F2F35";
+    chartCache.fill = styles.getPropertyValue("--chart-fill").trim() || "rgba(201, 201, 210, 0.13)";
+    chartCache.muted = styles.getPropertyValue("--muted").trim() || "#9A9AA6";
+    chartCache.colors = [
+      styles.getPropertyValue("--chart-x").trim() || "#F2F2F5",
+      styles.getPropertyValue("--chart-y").trim() || "#9A9AA6",
+      styles.getPropertyValue("--chart-z").trim() || "#FF847A",
+    ];
+    ring.dirty = true;
+  }
+
+  function refreshCanvasSizes() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rAcc = el.canvasAcc.getBoundingClientRect();
+    if (rAcc.width >= 20 && rAcc.height >= 20) {
+      chartCache.accW = rAcc.width;
+      chartCache.accH = rAcc.height;
+      el.canvasAcc.width = Math.round(rAcc.width * dpr);
+      el.canvasAcc.height = Math.round(rAcc.height * dpr);
+    }
+    const rGyro = el.canvasGyro.getBoundingClientRect();
+    if (rGyro.width >= 20 && rGyro.height >= 20) {
+      chartCache.gyroW = rGyro.width;
+      chartCache.gyroH = rGyro.height;
+      el.canvasGyro.width = Math.round(rGyro.width * dpr);
+      el.canvasGyro.height = Math.round(rGyro.height * dpr);
+    }
+    if (el.canvasOmega) {
+      const rOmega = el.canvasOmega.getBoundingClientRect();
+      if (rOmega.width >= 20 && rOmega.height >= 20) {
+        chartCache.omegaW = rOmega.width;
+        chartCache.omegaH = rOmega.height;
+        el.canvasOmega.width = Math.round(rOmega.width * dpr);
+        el.canvasOmega.height = Math.round(rOmega.height * dpr);
+      }
+    }
+    ring.dirty = true;
+  }
 
   const el = {
     connBadge: document.getElementById("conn-badge"),
@@ -76,6 +136,7 @@
     heroSubjectAccent: document.getElementById("hero-subject-accent"),
     btnConnectWifi: document.getElementById("btn-connect-wifi"),
     btnConnectLabel: document.getElementById("btn-connect-label"),
+    btnConnectUsb: document.getElementById("btn-connect-usb"),
     btnRecalibrate: document.getElementById("btn-recalibrate"),
     btnDisconnect: document.getElementById("btn-disconnect"),
     btnSimMode: document.getElementById("btn-sim-mode"),
@@ -134,6 +195,8 @@
     chartWrap: document.getElementById("chart-wrap"),
     canvasAcc: document.getElementById("canvas-acc"),
     canvasGyro: document.getElementById("canvas-gyro"),
+    canvasOmega: document.getElementById("canvas-omega"),
+    valOmega: document.getElementById("val-omega"),
     valAccMag: document.getElementById("val-accmag"),
     valRoll: document.getElementById("val-roll"),
     valPitch: document.getElementById("val-pitch"),
@@ -157,6 +220,8 @@
     btnCloseNet: document.getElementById("btn-close-net"),
     inputHost: document.getElementById("input-host"),
     inputPort: document.getElementById("input-port"),
+    selectUsbPort: document.getElementById("select-usb-port"),
+    btnModalUsb: document.getElementById("btn-modal-usb"),
     lanUrls: document.getElementById("lan-urls"),
     btnSaveNet: document.getElementById("btn-save-net"),
 
@@ -236,7 +301,7 @@
     document.querySelectorAll("[data-view]").forEach((btn) => {
       btn.setAttribute("aria-pressed", String(btn.dataset.view === valid));
     });
-    ring.dirty = true;
+    requestAnimationFrame(refreshCanvasSizes);
   }
 
   function applyTheme(theme) {
@@ -253,7 +318,7 @@
       el.railIconMoon.hidden = isDark;
       el.railIconSun.hidden = !isDark;
     }
-    ring.dirty = true;
+    refreshChartThemeCache();
   }
 
   function initTheme() {
@@ -420,16 +485,19 @@
 
     const isStreaming = status === "streaming";
     const isSim = state.mode === "sim";
+    const isUsb = state.mode === "usb";
+    if (typeof data.serial_port === "string" && data.serial_port) state.serialPort = data.serial_port;
     el.railWifi.classList.toggle("rail-active", isStreaming && !isSim);
-    el.railRecal.disabled = !(isStreaming && !isSim);
+    el.railRecal.disabled = !(isStreaming && state.mode === "wifi");
 
     if (isStreaming && !isSim) {
       el.connBadge.classList.add("status-live");
-      el.connBadgeText.textContent = "ESP32-S3 Aktif";
+      el.connBadgeText.textContent = isUsb ? `USB ${state.serialPort || "Aktif"}` : "ESP32-S3 Aktif";
       el.statusBanner.hidden = true;
       el.btnConnectWifi.hidden = true;
+      el.btnConnectUsb.hidden = true;
       el.btnDisconnect.hidden = false;
-      el.btnRecalibrate.hidden = false;
+      el.btnRecalibrate.hidden = isUsb;
       el.calSteps.hidden = true;
       el.chartEmpty.hidden = true;
       el.chartWrap.hidden = false;
@@ -442,6 +510,7 @@
       el.bannerTitle.textContent = "Mode Simulasi (ESP32-S3 belum terhubung)";
       el.bannerDesc.innerHTML = "Data uji tersimpan di <code>sim_test</code>, bukan dari gelang asli. Klik Putuskan untuk pakai ESP32-S3.";
       el.btnConnectWifi.hidden = true;
+      el.btnConnectUsb.hidden = true;
       el.btnDisconnect.hidden = false;
       el.btnRecalibrate.hidden = true;
       el.calSteps.hidden = true;
@@ -456,8 +525,9 @@
       el.bannerTitle.textContent = status === "calibrating" ? "Kalibrasi gelang" : "Menghubungkan...";
       el.bannerDesc.textContent = status === "calibrating"
         ? "Ikuti getar gelang: diam (3x), putar pelan (1x), lalu rekam."
-        : "Menunggu respons dari ESP32-S3 di 192.168.4.1.";
+        : (data.status_message || "Menunggu respons dari ESP32-S3.");
       el.btnConnectWifi.hidden = true;
+      el.btnConnectUsb.hidden = true;
       el.btnDisconnect.hidden = false;
       el.btnRecalibrate.hidden = true;
       el.calSteps.hidden = status !== "calibrating";
@@ -474,6 +544,7 @@
       el.bannerTitle.textContent = "ESP32-S3 belum terhubung";
       el.bannerDesc.textContent = data.status_message || "Pindahkan Wi-Fi ke SOS-Collector, lalu klik Sambung Ulang.";
       el.btnConnectWifi.hidden = false;
+      el.btnConnectUsb.hidden = false;
       el.btnConnectLabel.textContent = "Sambung Ulang";
       el.btnDisconnect.hidden = true;
       el.btnRecalibrate.hidden = true;
@@ -493,12 +564,13 @@
         el.statusBanner.classList.add("banner-cal");
         el.bannerTitle.textContent = "ESP32-S3 belum terhubung";
         if (state.wifiSsid) {
-          el.bannerDesc.innerHTML = `Wi-Fi laptop masih di <code>${state.wifiSsid}</code>. Pindah ke <code>SOS-Collector</code> (<code>soscollect</code>) lalu klik Sambungkan.`;
+          el.bannerDesc.innerHTML = `Wi-Fi laptop masih di <code>${state.wifiSsid}</code>. Pindah ke <code>SOS-Collector</code> atau klik Kabel USB.`;
         } else {
-          el.bannerDesc.innerHTML = "Sambungkan Wi-Fi ke <code>SOS-Collector</code> (<code>soscollect</code>), lalu klik Sambungkan.";
+          el.bannerDesc.innerHTML = "Sambungkan Wi-Fi ke <code>SOS-Collector</code> atau colok Kabel USB.";
         }
       }
       el.btnConnectWifi.hidden = false;
+      el.btnConnectUsb.hidden = false;
       el.btnConnectLabel.textContent = "Sambungkan";
       el.btnDisconnect.hidden = true;
       el.btnRecalibrate.hidden = true;
@@ -795,17 +867,51 @@
     }
   }
 
+  function renderUsbPorts() {
+    if (!el.selectUsbPort) return;
+    el.selectUsbPort.innerHTML = "";
+    if (!state.serialPorts || state.serialPorts.length === 0) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "Tidak ada port COM";
+      el.selectUsbPort.appendChild(opt);
+      return;
+    }
+    for (const p of state.serialPorts) {
+      const opt = document.createElement("option");
+      opt.value = p.device;
+      opt.textContent = `${p.device} (${p.description})`;
+      if (p.device === state.serialPort) opt.selected = true;
+      el.selectUsbPort.appendChild(opt);
+    }
+  }
+
+  async function refreshUsbPorts() {
+    try {
+      const data = await apiJson("/api/ports");
+      state.serialPorts = data.ports || [];
+      if (!state.serialPort && state.serialPorts.length > 0) {
+        state.serialPort = state.serialPorts[0].device;
+      }
+      renderUsbPorts();
+    } catch (_) {
+      // Abaikan jika server sedang restart
+    }
+  }
+
   async function connectDevice(mode) {
     try {
       const host = el.inputHost.value.trim() || state.host;
       const port = parseInt(el.inputPort.value, 10) || state.port;
+      const serialPort = (el.selectUsbPort && el.selectUsbPort.value) || state.serialPort || "";
       state.host = host;
       state.port = port;
+      state.serialPort = serialPort;
       ring.count = 0;
       ring.head = 0;
       const res = await apiJson("/api/connect", {
         method: "POST",
-        body: JSON.stringify({ mode, host, port, auto_start: true }),
+        body: JSON.stringify({ mode, host, port, auto_start: true, serial_port: serialPort, baud: 115200 }),
       });
       updateConnectionUI(res);
       renderEventLog(res.event_log);
@@ -844,8 +950,12 @@
     state.port = data.port || 5000;
     state.httpPort = data.http_port || 8765;
     state.lanIps = data.lan_ips || [];
+    state.serialPorts = data.serial_ports || [];
+    if (data.serial_port) state.serialPort = data.serial_port;
+    else if (!state.serialPort && state.serialPorts.length > 0) state.serialPort = state.serialPorts[0].device;
     el.inputHost.value = state.host;
     el.inputPort.value = String(state.port);
+    renderUsbPorts();
     if (state.activities.length === 0 && Array.isArray(data.activities)) {
       state.activities = data.activities;
       buildActivityButtons();
@@ -865,43 +975,26 @@
     ring.gx[idx] = vec[5];
     ring.gy[idx] = vec[6];
     ring.gz[idx] = vec[7];
+    ring.omega[idx] = Math.hypot(vec[5], vec[6], vec[7]);
     ring.head = (idx + 1) % MAX_POINTS;
     if (ring.count < MAX_POINTS) ring.count += 1;
     ring.dirty = true;
   }
 
-  function drawScope(canvas, seriesList, yMin, yMax) {
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width < 20 || rect.height < 20) return;
+  function drawScope(canvas, seriesList, yMin, yMax, cssW, cssH, thresholdY) {
+    if (cssW < 20 || cssH < 20) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetW = Math.round(rect.width * dpr);
-    const targetH = Math.round(rect.height * dpr);
-    if (canvas.width !== targetW || canvas.height !== targetH) {
-      canvas.width = targetW;
-      canvas.height = targetH;
-    }
-
     const ctx = canvas.getContext("2d");
-    const styles = getComputedStyle(document.documentElement);
-    const bg = styles.getPropertyValue("--chart-bg").trim();
-    const gridColor = styles.getPropertyValue("--chart-grid").trim();
-    const fillTint = styles.getPropertyValue("--chart-fill").trim();
-    const muted = styles.getPropertyValue("--muted").trim();
-    const colors = [
-      styles.getPropertyValue("--chart-x").trim(),
-      styles.getPropertyValue("--chart-y").trim(),
-      styles.getPropertyValue("--chart-z").trim(),
-    ];
 
     ctx.save();
-    ctx.scale(dpr, dpr);
-    const w = rect.width;
-    const h = rect.height;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = cssW;
+    const h = cssH;
 
-    ctx.fillStyle = bg;
+    ctx.fillStyle = chartCache.bg;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = gridColor;
+    ctx.strokeStyle = chartCache.grid;
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -915,10 +1008,24 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = muted;
+    if (typeof thresholdY === "number" && thresholdY > yMin && thresholdY < yMax) {
+      const thY = h - ((thresholdY - yMin) / (yMax - yMin)) * h;
+      ctx.strokeStyle = chartCache.colors[2] || "#FF847A";
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, thY);
+      ctx.lineTo(w, thY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.fillStyle = chartCache.muted;
     ctx.font = "11px Consolas, monospace";
     ctx.fillText(String(yMax), 8, 14);
-    ctx.fillText("0", 8, midY - 4);
+    ctx.fillText(String(Math.round((yMin + yMax) * 0.5)), 8, midY - 4);
     ctx.fillText(String(yMin), 8, h - 6);
 
     const n = ring.count;
@@ -930,7 +1037,7 @@
 
       const primary = seriesList[0];
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, fillTint);
+      grad.addColorStop(0, chartCache.fill);
       grad.addColorStop(1, "rgba(201, 201, 210, 0.0)");
       ctx.beginPath();
       for (let i = 0; i < n; i += 1) {
@@ -948,7 +1055,7 @@
 
       for (let s = 0; s < seriesList.length; s += 1) {
         const arr = seriesList[s];
-        ctx.strokeStyle = colors[s];
+        ctx.strokeStyle = chartCache.colors[s];
         ctx.lineWidth = s === 0 ? 1.9 : 1.5;
         ctx.beginPath();
         for (let i = 0; i < n; i += 1) {
@@ -966,9 +1073,13 @@
 
   function renderLoop() {
     if (ring.dirty && !state.chartPaused && !el.chartWrap.hidden) {
+      if (chartCache.accW < 20) refreshCanvasSizes();
       ring.dirty = false;
-      drawScope(el.canvasAcc, [ring.ax, ring.ay, ring.az], -4, 4);
-      drawScope(el.canvasGyro, [ring.gx, ring.gy, ring.gz], -450, 450);
+      drawScope(el.canvasAcc, [ring.ax, ring.ay, ring.az], -4, 4, chartCache.accW, chartCache.accH);
+      drawScope(el.canvasGyro, [ring.gx, ring.gy, ring.gz], -450, 450, chartCache.gyroW, chartCache.gyroH);
+      if (el.canvasOmega) {
+        drawScope(el.canvasOmega, [ring.omega], 0, 600, chartCache.omegaW, chartCache.omegaH, 250);
+      }
     }
     requestAnimationFrame(renderLoop);
   }
@@ -1003,6 +1114,11 @@
 
       if (Array.isArray(data.samples) && data.samples.length > 0) {
         for (const vec of data.samples) pushSampleToRing(vec);
+        if (el.valOmega && data.status === "streaming") {
+          const last = data.samples[data.samples.length - 1];
+          const omega = Math.hypot(last[5], last[6], last[7]);
+          el.valOmega.textContent = `${omega.toFixed(0)} deg/s`;
+        }
       }
 
       if (data.orientation && data.status === "streaming") {
@@ -1044,6 +1160,7 @@
 
   function openSettingsDialog() {
     renderLanUrls();
+    refreshUsbPorts();
     el.btnNetworkInfo.setAttribute("aria-expanded", "true");
     el.networkDialog.showModal();
   }
@@ -1065,6 +1182,18 @@
     }
 
     el.btnConnectWifi.addEventListener("click", () => connectDevice("wifi"));
+    if (el.btnConnectUsb) {
+      el.btnConnectUsb.addEventListener("click", async () => {
+        await refreshUsbPorts();
+        connectDevice("usb");
+      });
+    }
+    if (el.btnModalUsb) {
+      el.btnModalUsb.addEventListener("click", () => {
+        if (el.networkDialog.open) el.networkDialog.close();
+        connectDevice("usb");
+      });
+    }
     el.btnSimMode.addEventListener("click", () => {
       if (el.networkDialog.open) el.networkDialog.close();
       connectDevice("sim");
@@ -1146,7 +1275,7 @@
     });
 
     window.addEventListener("resize", () => {
-      ring.dirty = true;
+      refreshCanvasSizes();
     });
   }
 

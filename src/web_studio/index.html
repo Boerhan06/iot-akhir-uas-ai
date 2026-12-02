@@ -11,53 +11,37 @@
 <body>
   <a class="skip-link" href="#main-content">Lewati ke konten</a>
 
-  <!-- Lapisan Latar Geometris Kertas Grafik (Adaptasi BackgroundGraphics.tsx, 100% Offline) -->
+  <!-- Lapisan Latar Geometris Kertas Grafik (Ringan tanpa blur SVG berat agar nol lag) -->
   <div class="bg-graphics" aria-hidden="true">
     <div class="bg-grid-layer"></div>
 
-    <svg class="bg-defs" aria-hidden="true">
-      <defs>
-        <filter id="soft-drop-shadow" x="-50%" y="-50%" width="200%" height="200%">
-          <feDropShadow dx="3" dy="9" stdDeviation="7" flood-color="#050507" flood-opacity="0.22" />
-          <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0E0E10" flood-opacity="0.14" />
-        </filter>
-        <filter id="clay-shadow" x="-50%" y="-50%" width="200%" height="200%">
-          <feDropShadow dx="4" dy="12" stdDeviation="9" flood-color="#050507" flood-opacity="0.28" />
-          <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0E0E10" flood-opacity="0.16" />
-        </filter>
-        <filter id="subtle-shadow" x="-50%" y="-50%" width="200%" height="200%">
-          <feDropShadow dx="2" dy="5" stdDeviation="4" flood-color="#050507" flood-opacity="0.18" />
-        </filter>
-      </defs>
-    </svg>
-
     <!-- Ornamen Kiri -->
     <svg class="bg-svg bg-svg-left" viewBox="0 0 320 1024" fill="none" preserveAspectRatio="xMinYMid meet" xmlns="http://www.w3.org/2000/svg">
-      <path d="M 130 42 C 145 20, 158 20, 172 42 C 186 64, 199 64, 213 42 C 227 20, 240 20, 254 42 C 265 58, 274 58, 282 42" fill="none" class="bg-stroke" stroke-width="10" stroke-linecap="round" filter="url(#soft-drop-shadow)" />
-      <circle cx="0" cy="158" r="96" fill="none" class="bg-stroke" stroke-width="14" filter="url(#clay-shadow)" />
-      <g filter="url(#soft-drop-shadow)" class="bg-stroke" stroke-width="5.5" stroke-linecap="round">
+      <path d="M 130 42 C 145 20, 158 20, 172 42 C 186 64, 199 64, 213 42 C 227 20, 240 20, 254 42 C 265 58, 274 58, 282 42" fill="none" class="bg-stroke" stroke-width="10" stroke-linecap="round" />
+      <circle cx="0" cy="158" r="96" fill="none" class="bg-stroke" stroke-width="14" />
+      <g class="bg-stroke" stroke-width="5.5" stroke-linecap="round">
         <line x1="38" y1="356" x2="62" y2="380" /><line x1="62" y1="356" x2="38" y2="380" />
         <line x1="38" y1="400" x2="62" y2="424" /><line x1="62" y1="400" x2="38" y2="424" />
         <line x1="38" y1="444" x2="62" y2="468" /><line x1="62" y1="444" x2="38" y2="468" />
         <line x1="38" y1="488" x2="62" y2="512" /><line x1="62" y1="488" x2="38" y2="512" />
       </g>
-      <g filter="url(#clay-shadow)" class="bg-stroke" stroke-width="13">
+      <g class="bg-stroke" stroke-width="13">
         <path d="M 0 742 A 188 188 0 0 1 188 930" fill="none" />
         <path d="M 0 788 A 142 142 0 0 1 142 930" fill="none" />
         <path d="M 0 834 A 96 96 0 0 1 96 930" fill="none" />
       </g>
-      <circle cx="236" cy="960" r="15" fill="none" class="bg-stroke" stroke-width="5" filter="url(#soft-drop-shadow)" />
+      <circle cx="236" cy="960" r="15" fill="none" class="bg-stroke" stroke-width="5" />
     </svg>
 
     <!-- Ornamen Kanan -->
     <svg class="bg-svg bg-svg-right" viewBox="256 0 320 1024" fill="none" preserveAspectRatio="xMaxYMid meet" xmlns="http://www.w3.org/2000/svg">
-      <path d="M 400 0 L 400 180 L 576 180" fill="none" class="bg-stroke" stroke-width="13" stroke-linejoin="miter" filter="url(#clay-shadow)" />
-      <rect x="430" y="166" width="146" height="34" rx="3" class="bg-bar-light" filter="url(#clay-shadow)" />
-      <g id="bg-dots-top" filter="url(#subtle-shadow)" class="bg-fill"></g>
-      <circle cx="576" cy="465" r="76" class="bg-fill" filter="url(#clay-shadow)" />
-      <rect x="354" y="935" width="36" height="75" rx="3" class="bg-bar-light" filter="url(#clay-shadow)" />
-      <rect x="408" y="870" width="34" height="140" rx="3" class="bg-bar-deep" filter="url(#clay-shadow)" />
-      <g id="bg-dots-bot" filter="url(#subtle-shadow)" class="bg-fill"></g>
+      <path d="M 400 0 L 400 180 L 576 180" fill="none" class="bg-stroke" stroke-width="13" stroke-linejoin="miter" />
+      <rect x="430" y="166" width="146" height="34" rx="3" class="bg-bar-light" />
+      <g id="bg-dots-top" class="bg-fill"></g>
+      <circle cx="576" cy="465" r="76" class="bg-fill" />
+      <rect x="354" y="935" width="36" height="75" rx="3" class="bg-bar-light" />
+      <rect x="408" y="870" width="34" height="140" rx="3" class="bg-bar-deep" />
+      <g id="bg-dots-bot" class="bg-fill"></g>
     </svg>
   </div>
 
@@ -237,6 +221,10 @@
               <span id="btn-connect-label">Sambungkan</span>
             </button>
 
+            <button type="button" id="btn-connect-usb" class="btn btn-surface" title="Sambungkan lewat kabel data USB (COM)">
+              <span>Kabel USB</span>
+            </button>
+
             <button type="button" id="btn-recalibrate" class="btn btn-surface" hidden>
               Kalibrasi
             </button>
@@ -386,17 +374,32 @@
 
               <div class="chart-block">
                 <div class="chart-legend-row">
-                  <span class="chart-label">Giroskop (deg/s)</span>
+                  <span class="chart-label">Kecepatan Sudut · Giroskop (deg/s)</span>
                   <span class="legend-items">
                     <span class="leg-x">GX</span>
                     <span class="leg-y">GY</span>
                     <span class="leg-z">GZ</span>
                   </span>
                 </div>
-                <canvas id="canvas-gyro" class="scope-canvas" width="640" height="145" aria-label="Grafik giroskop"></canvas>
+                <canvas id="canvas-gyro" class="scope-canvas" width="640" height="120" aria-label="Grafik kecepatan sudut giroskop tiga sumbu"></canvas>
+              </div>
+
+              <div class="chart-block">
+                <div class="chart-legend-row">
+                  <span class="chart-label">Kecepatan Sudut Total |ω| (deg/s)</span>
+                  <span class="legend-items">
+                    <span class="leg-x">|ω|</span>
+                    <span class="leg-z">SOS ≥250</span>
+                  </span>
+                </div>
+                <canvas id="canvas-omega" class="scope-canvas scope-canvas-compact" width="640" height="104" aria-label="Grafik kecepatan sudut total"></canvas>
               </div>
 
               <dl class="orient-grid">
+                <div class="orient-cell">
+                  <dt>|ω| Sudut</dt>
+                  <dd id="val-omega">-- deg/s</dd>
+                </div>
                 <div class="orient-cell">
                   <dt>Acc Mag</dt>
                   <dd id="val-accmag">-- g</dd>
@@ -527,6 +530,20 @@
             <div class="field-block">
               <label for="input-port" class="field-label">Port TCP</label>
               <input id="input-port" type="number" value="5000" min="1" max="65535" class="text-input" />
+            </div>
+          </div>
+        </div>
+
+        <div class="dialog-section">
+          <h3>Kabel Data USB</h3>
+          <div class="form-row">
+            <div class="field-block">
+              <label for="select-usb-port" class="field-label">Port COM</label>
+              <select id="select-usb-port" class="text-input"></select>
+            </div>
+            <div class="field-block">
+              <span class="field-label">Aksi</span>
+              <button type="button" id="btn-modal-usb" class="btn btn-surface">Sambung USB</button>
             </div>
           </div>
         </div>

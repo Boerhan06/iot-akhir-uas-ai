@@ -1,13 +1,48 @@
-# Python
+# Python & Virtual Environment
 .venv/
+venv/
 __pycache__/
 *.py[cod]
 *.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
 
-# Compiled test binaries
+# Node & Logs
+node_modules/
+*.log
+npm-debug.log*
+
+# Firebase CLI cache & logs
+.firebase/
+
+# Dataset mentah, hasil cleaning, arsip, & file sementara
+data/raw/*.csv
+data/raw/*.tmp
+data/cleaned/
+data/processed/
+data/synth_archive/
+data/wifi_rekaman/
+*.parquet
+*.tmp
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Compiled binaries & Arduino build artifacts
 *.exe
 *.out
+*.bin
+*.elf
+*.map
+build/
 
-# OS
+# OS & Editor temporary files
 .DS_Store
 Thumbs.db
+desktop.ini
+*.swp
+*.swo

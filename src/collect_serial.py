@@ -105,7 +105,14 @@ def main() -> None:
     session_id = datetime.now().strftime("%Y%m%d_%H%M%S")
 
     print(f"[INFO] Membuka {args.port} @ {args.baud} bps...")
-    with serial.Serial(args.port, args.baud, timeout=1.0) as ser:
+    ser_obj = serial.Serial()
+    ser_obj.port = args.port
+    ser_obj.baudrate = args.baud
+    ser_obj.timeout = 1.0
+    ser_obj.dtr = False
+    ser_obj.rts = False
+    ser_obj.open()
+    with ser_obj as ser:
         time.sleep(1.5)  # Tunggu ESP32-S3 stabil
         print(f"[INFO] Subjek={args.subject} | Aktivitas={args.activity} (label={label}) | Mode={args.mode}")
 

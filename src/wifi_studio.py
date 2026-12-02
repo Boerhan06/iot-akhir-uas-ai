@@ -38,6 +38,13 @@ from urllib.parse import parse_qs, urlparse
 
 from src.config import ACTIVITIES, DATA_RAW_DIR, ROOT_DIR, SAMPLING_RATE_HZ
 
+try:
+    import serial
+    import serial.tools.list_ports as serial_list_ports
+except ImportError:
+    serial = None  # type: ignore[assignment]
+    serial_list_ports = None  # type: ignore[assignment]
+
 WEB_DIR = Path(__file__).resolve().parent / "web_studio"
 WIFI_REKAMAN_DIR = ROOT_DIR / "data" / "wifi_rekaman"
 SIM_REKAMAN_DIR = WIFI_REKAMAN_DIR / "sim_test"
@@ -179,16 +186,44 @@ def parse_kv(line: str) -> dict[str, str]:
     return out
 
 
-def parse_csv_row(line: str) -> tuple[int, list[float]] | None:
+def parse_csv_row(line: str) -> tuple[str, int, list[float]] | None:
+    """Parse baris CSV 14 kolom GY-87 atau 7 kolom IMU (timestamp_ms,ax,ay,az,gx,gy,gz)."""
     parts = line.split(",")
-    if len(parts) != 14:
-        return None
+    if len(parts) == 14:
+        try:
+            t_ms = int(parts[0])
+            vals = [float(x) for x in parts[1:]]
+        except ValueError:
+            return None
+        return line, t_ms, vals
+    if len(parts) == 7:
+        try:
+            t_ms = int(parts[0])
+            ax, ay, az, gx, gy, gz = (float(x) for x in parts[1:])
+        except ValueError:
+            return None
+        acc_mag = math.sqrt(ax * ax + ay * ay + az * az)
+        roll = math.degrees(math.atan2(ay, az))
+        pitch = math.degrees(math.atan2(-ax, math.sqrt(ay * ay + az * az)))
+        vals = [ax, ay, az, acc_mag, gx, gy, gz, roll, pitch, 0.0, 0.0, 0.0, 0.0]
+        raw14 = (
+            f"{t_ms},{ax:.4f},{ay:.4f},{az:.4f},{acc_mag:.4f},"
+            f"{gx:.2f},{gy:.2f},{gz:.2f},{roll:.2f},{pitch:.2f},0.00,0.00,0.00,0.00"
+        )
+        return raw14, t_ms, vals
+    return None
+
+
+def list_serial_ports() -> list[dict[str, str]]:
+    if serial_list_ports is None:
+        return []
+    out: list[dict[str, str]] = []
     try:
-        t_ms = int(parts[0])
-        vals = [float(x) for x in parts[1:]]
-    except ValueError:
-        return None
-    return t_ms, vals
+        for p in serial_list_ports.comports():
+            out.append({"device": str(p.device), "description": str(p.description or p.device)})
+    except OSError:
+        pass
+    return out
 
 
 EXPECTED_ESP32_SSID = "SOS-Collector"
@@ -481,10 +516,13 @@ class WiFiCollectorEngine:
         self._stop_event = threading.Event()
         self._worker: threading.Thread | None = None
         self._sock: socket.socket | None = None
+        self._ser: Any = None
 
-        self.mode: str = "wifi"
+        self.mode: str = "wifi"  # wifi | usb | sim
         self.host: str = default_host
         self.port: int = default_port
+        self.serial_port: str = ""
+        self.baud: int = 115200
         self.status: str = "disconnected"  # disconnected | connecting | ready | calibrating | streaming | error
         self.status_message: str = "Belum terhubung. Sambungkan Wi-Fi ke SOS-Collector lalu klik Sambungkan."
         self.cal_phase: str = ""  # still | mag | ok | ""
@@ -501,6 +539,7 @@ class WiFiCollectorEngine:
         self.measured_hz: float = 0.0
         self.last_dt_ms: int = 0
         self._prev_stream_t: int | None = None
+        self._last_sample_wall: float = 0.0
         self.latest_orientation: dict[str, float] = {"roll": 0.0, "pitch": 0.0, "heading": 0.0, "acc_mag": 0.0}
 
         # Active capture & last saved feedback
@@ -511,12 +550,22 @@ class WiFiCollectorEngine:
     def _log(self, level: str, text: str) -> None:
         self.event_log.appendleft({"time": time.strftime("%H:%M:%S"), "level": level, "text": text})
 
-    def connect(self, mode: str, host: str, port: int, auto_start: bool = True) -> dict[str, Any]:
+    def connect(
+        self,
+        mode: str,
+        host: str = "192.168.4.1",
+        port: int = 5000,
+        auto_start: bool = True,
+        serial_port: str = "",
+        baud: int = 115200,
+    ) -> dict[str, Any]:
         self.disconnect(silent=True)
         with self._lock:
-            self.mode = "sim" if mode == "sim" else "wifi"
+            self.mode = mode if mode in ("wifi", "usb", "sim") else "wifi"
             self.host = host.strip() or "192.168.4.1"
             self.port = int(port)
+            self.serial_port = serial_port.strip()
+            self.baud = int(baud)
             self.error_detail = ""
             self.cal_phase = ""
             self.device_info = {}
@@ -525,6 +574,7 @@ class WiFiCollectorEngine:
             self.measured_hz = 0.0
             self.last_dt_ms = 0
             self._prev_stream_t = None
+            self._last_sample_wall = 0.0
             self._ts_window.clear()
             self._samples.clear()
             self._stop_event = threading.Event()
@@ -536,6 +586,25 @@ class WiFiCollectorEngine:
                 self._log("info", "Mode Simulasi 50 Hz dimulai (aman, tidak mencampur data/raw).")
                 self._worker = threading.Thread(
                     target=self._sim_loop, args=(self._stop_event,), daemon=True, name="sim-50hz"
+                )
+            elif self.mode == "usb":
+                if not self.serial_port:
+                    ports = list_serial_ports()
+                    if ports:
+                        self.serial_port = ports[0]["device"]
+                if not self.serial_port:
+                    self.status = "error"
+                    self.status_message = "Tidak ada port USB (COM) terdeteksi. Colok kabel data ESP32-S3 lalu coba lagi."
+                    self._log("error", "Gagal konek USB: tidak ada port COM ditemukan.")
+                    return self.get_state()
+                self.status = "connecting"
+                self.status_message = f"Membuka kabel USB {self.serial_port} ({self.baud} bps)..."
+                self._log("info", f"Membuka Serial USB {self.serial_port} @ {self.baud} bps...")
+                self._worker = threading.Thread(
+                    target=self._usb_loop,
+                    args=(self._stop_event, self.serial_port, self.baud),
+                    daemon=True,
+                    name="usb-50hz",
                 )
             else:
                 self.status = "connecting"
@@ -579,6 +648,7 @@ class WiFiCollectorEngine:
             self._capture = None
             stop_ev = self._stop_event
             sock = self._sock
+            ser = self._ser
             worker = self._worker
             stop_ev.set()
             if sock is not None:
@@ -595,6 +665,12 @@ class WiFiCollectorEngine:
                 except OSError:
                     pass
                 self._sock = None
+            if ser is not None:
+                try:
+                    ser.close()
+                except Exception:
+                    pass
+                self._ser = None
         if worker is not None and worker.is_alive() and worker is not threading.current_thread():
             worker.join(timeout=2.0)
         with self._lock:
@@ -681,6 +757,7 @@ class WiFiCollectorEngine:
                     if dt >= 35:
                         self.stream_gaps_total += max(1, int(round(dt / 20.0)) - 1)
             self._prev_stream_t = t_ms
+            self._last_sample_wall = time.monotonic()
             self._ts_window.append(t_ms)
             if len(self._ts_window) >= 10:
                 span_ms = self._ts_window[-1] - self._ts_window[0]
@@ -782,6 +859,7 @@ class WiFiCollectorEngine:
             sock = socket.create_connection((host, port), timeout=3.5)
             sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 512 * 1024)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
             sock.settimeout(1.0)
             with self._lock:
                 if stop_ev.is_set():
@@ -809,14 +887,35 @@ class WiFiCollectorEngine:
             return
 
         buf = b""
+        last_rx = time.monotonic()
         try:
             while not stop_ev.is_set():
                 try:
                     chunk = sock.recv(8192)
                 except socket.timeout:
+                    idle_s = time.monotonic() - last_rx
+                    if self.status == "streaming" and idle_s > 3.0:
+                        with self._lock:
+                            self._capture = None
+                            self.status = "error"
+                            self.measured_hz = 0.0
+                            self.error_detail = "stream_timeout"
+                            self.status_message = (
+                                "Aliran Wi-Fi ESP32-S3 terhenti (> 3 dtk tanpa data). "
+                                "Klik Sambung Ulang atau gunakan Kabel USB."
+                            )
+                            self._log("error", "Watchdog: aliran Wi-Fi macet > 3 dtk, socket ditutup otomatis.")
+                        break
+                    if self.status in ("connecting", "ready") and idle_s > 10.0:
+                        with self._lock:
+                            self.status = "error"
+                            self.status_message = "Gelang tidak merespons dalam 10 detik. Coba restart ESP32-S3."
+                            self._log("error", "Timeout menunggu READY dari ESP32-S3.")
+                        break
                     continue
                 if not chunk:
                     break
+                last_rx = time.monotonic()
                 buf += chunk
                 while b"\n" in buf:
                     raw, buf = buf.split(b"\n", 1)
@@ -830,14 +929,16 @@ class WiFiCollectorEngine:
                     else:
                         parsed = parse_csv_row(line)
                         if parsed is not None:
-                            t_ms, vals = parsed
-                            self._ingest_sample(line, t_ms, vals)
+                            raw14, t_ms, vals = parsed
+                            self._ingest_sample(raw14, t_ms, vals)
         except OSError as exc:
             if not stop_ev.is_set():
                 with self._lock:
+                    self._capture = None
                     self.status = "error"
+                    self.measured_hz = 0.0
                     self.error_detail = str(exc)
-                    self.status_message = f"Koneksi Wi-Fi terputus: {exc}. Klik Sambungkan untuk menghubungkan ulang."
+                    self.status_message = f"Koneksi Wi-Fi terputus: {exc}. Klik Sambung Ulang atau pakai Kabel USB."
                     self._log("error", f"Koneksi putus: {exc}")
         finally:
             try:
@@ -848,10 +949,124 @@ class WiFiCollectorEngine:
                 if self._sock is sock:
                     self._sock = None
                 if not stop_ev.is_set() and self.status not in ("error", "disconnected"):
+                    self._capture = None
                     self.status = "disconnected"
                     self.measured_hz = 0.0
                     self.status_message = "Gelang menutup sesi. Klik Sambungkan untuk sesi baru."
                     self._log("warn", "Sesi TCP ditutup oleh gelang.")
+
+    def _usb_loop(self, stop_ev: threading.Event, com_port: str, baud: int) -> None:
+        """Membaca aliran CSV 50 Hz langsung melalui Kabel Data USB (Serial COM)."""
+        if serial is None:
+            with self._lock:
+                self.status = "error"
+                self.status_message = "Paket pyserial belum terpasang. Jalankan `npm run setup`."
+            return
+        ser = None
+        try:
+            # Penting untuk ESP32-S3 Native USB-CDC di Windows: set DTR/RTS False SEBELUM open()
+            # agar ESP32-S3 tidak ikut ter-reset dan menyebabkan ClearCommError.
+            ser = serial.Serial()
+            ser.port = com_port
+            ser.baudrate = baud
+            ser.timeout = 1.0
+            ser.dtr = False
+            ser.rts = False
+            ser.open()
+            with self._lock:
+                if stop_ev.is_set():
+                    ser.close()
+                    return
+                self._ser = ser
+                self.device_info = {"device": f"USB {com_port}", "fw": "serial-csv", "rate_hz": "50", "mag": "GY-87"}
+                self.status_message = f"Kabel USB {com_port} terbuka, menunggu data CSV 50 Hz..."
+        except Exception as exc:
+            with self._lock:
+                if not stop_ev.is_set():
+                    self.status = "error"
+                    self.error_detail = str(exc)
+                    self.status_message = (
+                        f"Gagal membuka {com_port}: {exc}. Tutup Serial Monitor Arduino IDE jika sedang terbuka."
+                    )
+                    self._log("error", f"Gagal buka {com_port}: {exc}")
+            return
+
+        opened_at = time.monotonic()
+        last_csv_at = 0.0
+        non_csv_seen = 0
+        got_first_csv = False
+
+        try:
+            while not stop_ev.is_set():
+                raw_bytes = ser.readline()
+                now = time.monotonic()
+                if not raw_bytes:
+                    if got_first_csv and (now - last_csv_at) > 3.5:
+                        with self._lock:
+                            self._capture = None
+                            self.status = "error"
+                            self.measured_hz = 0.0
+                            self.status_message = f"Aliran USB {com_port} terhenti (> 3.5 dtk tanpa data). Cek kabel data."
+                            self._log("error", f"USB {com_port} timeout > 3.5 dtk.")
+                        break
+                    if not got_first_csv and (now - opened_at) > 5.0:
+                        with self._lock:
+                            self.status = "error"
+                            self.status_message = (
+                                f"{com_port} terbuka tetapi belum mengirim CSV 50 Hz. "
+                                "Flash firmware_ai/esp32_s3_data_collector.ino untuk mode Kabel USB."
+                            )
+                            self._log("error", f"{com_port} tidak mengirim CSV 50 Hz dalam 5 dtk.")
+                        break
+                    continue
+
+                line = raw_bytes.decode("utf-8", "replace").strip("\r\n")
+                if not line or line.startswith("#") or line.startswith("timestamp_ms,"):
+                    continue
+                parsed = parse_csv_row(line)
+                if parsed is not None:
+                    raw14, t_ms, vals = parsed
+                    if not got_first_csv:
+                        got_first_csv = True
+                        with self._lock:
+                            self.status = "streaming"
+                            self.status_message = f"Kabel USB {com_port} aktif (50 Hz). Siap merekam tanpa putus."
+                            self._log("ok", f"Aliran CSV 50 Hz aktif via USB {com_port}.")
+                    last_csv_at = now
+                    self._ingest_sample(raw14, t_ms, vals)
+                else:
+                    non_csv_seen += 1
+                    if not got_first_csv and non_csv_seen >= 3 and (now - opened_at) > 2.5:
+                        with self._lock:
+                            self.status = "error"
+                            self.status_message = (
+                                f"{com_port} mengirim log non-CSV ('{line[:28]}...'). "
+                                "Flash firmware_ai/esp32_s3_data_collector.ino agar bisa rekam lewat Kabel USB."
+                            )
+                            self._log("error", f"{com_port} bukan format CSV 50 Hz: {line[:40]}")
+                        break
+        except Exception as exc:
+            if not stop_ev.is_set():
+                with self._lock:
+                    self._capture = None
+                    self.status = "error"
+                    self.measured_hz = 0.0
+                    self.status_message = f"Kabel USB {com_port} terputus: {exc}"
+                    self._log("error", f"USB {com_port} error: {exc}")
+        finally:
+            try:
+                ser.close()
+            except Exception:
+                pass
+            with self._lock:
+                if self._ser is ser:
+                    self._ser = None
+                if not stop_ev.is_set() and self.status not in ("error", "disconnected"):
+                    self._capture = None
+                    self.status = "disconnected"
+                    self.measured_hz = 0.0
+                    self.status_message = f"Kabel USB {com_port} ditutup."
+                    self._log("info", f"Sesi USB {com_port} selesai.")
 
     def _sim_loop(self, stop_ev: threading.Event) -> None:
         """Generator GY-87 50 Hz realistis untuk pengujian UI tanpa perangkat keras."""
@@ -940,11 +1155,19 @@ class WiFiCollectorEngine:
             step += 1
 
     def get_stream_delta(self, since_seq: int) -> dict[str, Any]:
-        ssid = detect_wifi_ssid()
+        # Hindari memanggil subprocess netsh saat streaming aktif agar nol jitter
+        if self.status in ("disconnected", "error"):
+            ssid = detect_wifi_ssid()
+        else:
+            ssid = str(_wifi_cache["ssid"])
         on_esp = ssid.lower() == EXPECTED_ESP32_SSID.lower() if ssid else False
+        now = time.monotonic()
         with self._lock:
             new_samples = [vec for seq, vec in self._samples if seq > since_seq]
             latest_seq = self._seq
+            fresh_hz = self.measured_hz
+            if self.status == "streaming" and self._last_sample_wall > 0 and (now - self._last_sample_wall) > 1.5:
+                fresh_hz = 0.0
             return {
                 "seq": latest_seq,
                 "samples": new_samples,
@@ -952,9 +1175,10 @@ class WiFiCollectorEngine:
                 "status_message": self.status_message,
                 "cal_phase": self.cal_phase,
                 "mode": self.mode,
+                "serial_port": self.serial_port,
                 "wifi_ssid": ssid,
                 "on_esp32_wifi": on_esp,
-                "measured_hz": self.measured_hz,
+                "measured_hz": fresh_hz,
                 "last_dt_ms": self.last_dt_ms,
                 "stream_rows_total": self.stream_rows_total,
                 "stream_gaps_total": self.stream_gaps_total,
@@ -973,6 +1197,8 @@ class WiFiCollectorEngine:
                 "mode": self.mode,
                 "host": self.host,
                 "port": self.port,
+                "serial_port": self.serial_port,
+                "serial_ports": list_serial_ports(),
                 "wifi_ssid": ssid,
                 "on_esp32_wifi": on_esp,
                 "status": self.status,
@@ -1069,6 +1295,10 @@ def make_handler(engine: WiFiCollectorEngine, http_port: int):
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
 
+            if path == "/api/ports":
+                self._send_json({"ports": list_serial_ports()})
+                return
+
             if path == "/api/state":
                 state = engine.get_state()
                 state["http_port"] = http_port
@@ -1105,7 +1335,7 @@ def make_handler(engine: WiFiCollectorEngine, http_port: int):
                         msg = f"data: {json.dumps(delta, separators=(',', ':'))}\n\n".encode("utf-8")
                         self.wfile.write(msg)
                         self.wfile.flush()
-                        time.sleep(0.066)  # ~15 Hz SSE update -> halus dan bebas lag
+                        time.sleep(0.085)  # ~12 Hz batched SSE -> 100% sampel 50 Hz tetap masuk, CPU sangat ringan
                 except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
                     return
 
@@ -1120,7 +1350,18 @@ def make_handler(engine: WiFiCollectorEngine, http_port: int):
                     host = str(body.get("host", engine.host))
                     port = int(body.get("port", engine.port))
                     auto_start = bool(body.get("auto_start", True))
-                    self._send_json(engine.connect(mode, host, port, auto_start=auto_start))
+                    serial_port = str(body.get("serial_port", engine.serial_port))
+                    baud = int(body.get("baud", engine.baud))
+                    self._send_json(
+                        engine.connect(
+                            mode,
+                            host=host,
+                            port=port,
+                            auto_start=auto_start,
+                            serial_port=serial_port,
+                            baud=baud,
+                        )
+                    )
                     return
                 if path == "/api/start_stream":
                     self._send_json(engine.send_start())

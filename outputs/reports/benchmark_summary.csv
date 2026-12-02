@@ -1,4 +1,4 @@
-model,accuracy,precision_sos,recall_sos,f1_sos,roc_auc,pr_auc,false_alarm_rate,tp,fp,tn,fn
+    model,accuracy,precision_sos,recall_sos,f1_sos,roc_auc,pr_auc,false_alarm_rate,tp,fp,tn,fn
 ExtraTrees_Tiny,1.0,1.0,1.0,1.0,1.0,1.0,0.0,96,0,894,0
 LinearSVM,1.0,1.0,1.0,1.0,1.0,1.0,0.0,96,0,894,0
 LogisticRegression,1.0,1.0,1.0,1.0,1.0,1.0,0.0,96,0,894,0
