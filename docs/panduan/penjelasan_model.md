@@ -21,7 +21,7 @@ Gelang SOS berjalan di mikrokontroler **ESP32-S3 SuperMini** dengan daya baterai
 
 Di proyek ini, kita menguji **5 model Machine Learning klasik** secara adil menggunakan data yang sama (`2.826` windows dari 11 subjek `S01`–`S11`) dengan metode **`GroupKFold` per subjek**.
 
-### Tabel Hasil Kinerja (Iterasi 1 — [`benchmark_summary.csv`](outputs/reports/benchmark_summary.csv))
+### Tabel Hasil Kinerja (Iterasi 1 — [`benchmark_summary.csv`](../../outputs/reports/benchmark_summary.csv))
 
 | No | Model | Cara Kerja Singkat | F1-Score SOS | Recall SOS | Precision SOS | False Alarm Rate |
 | :-: | :--- | :--- | :---: | :---: | :---: | :---: |
@@ -76,8 +76,8 @@ Setelah melalui uji *Hyperparameter Tuning* (`n_estimators` 5..30 dan `max_depth
 
 1. **Kinerja Tertinggi & Seimbang:** `CV F1-Score = 0.9265` dengan **Recall SOS `96.74%`** (`208/215` terdeteksi) dan **False Alarm hanya `1.00%`** (`0.00%` pada jalan, diam, mengetik, dan tepuk tangan).
 2. **Super Ringan untuk ESP32-S3:** Hanya **`14.88 KB`** (`211` node total), muat sangat lega di Flash ESP32-S3 (4 MB).
-3. **Nol Ketergantungan Library Eksternal:** Diekspor ke [`firmware_ai/sos_model.h`](firmware_ai/sos_model.h) sebagai fungsi `if-else` C++ murni.
-4. **Terbukti Konsisten 100% di C++:** Diuji lewat [`src/verify_cpp_parity.py`](src/verify_cpp_parity.py) menggunakan compiler `g++`, hasil prediksi C++ sama persis **`80/80 (100.00%)`** dengan Python.
+3. **Nol Ketergantungan Library Eksternal:** Diekspor ke [`firmware_ai/sos_model.h`](../../firmware_ai/sos_model.h) sebagai fungsi `if-else` C++ murni.
+4. **Terbukti Konsisten 100% di C++:** Diuji lewat [`src/verify_cpp_parity.py`](../../src/verify_cpp_parity.py) menggunakan compiler `g++`, hasil prediksi C++ sama persis **`80/80 (100.00%)`** dengan Python.
 
 ---
 
@@ -92,4 +92,4 @@ Setelah melalui uji *Hyperparameter Tuning* (`n_estimators` 5..30 dan `max_depth
 | **F1-Score** | Nilai rata-rata harmonis antara *Precision* dan *Recall*. Ini patokan utama kita karena data Normal jauh lebih banyak daripada data SOS (`12.14 : 1`). |
 | **Threshold (`0.40`)** | Batas minimal skor probabilitas dari 5 pohon (`>= 40%`) agar gelang menyalakan status SOS. |
 | **`class_weight="balanced"`** | Pengaturan saat latihan agar kelas SOS yang jumlahnya lebih sedikit (`215` window) diberi bobot perhatian lebih besar setara kelas Normal (`2.611` window). |
-| **Verifikasi Sekunder BPM** | Setelah AI mendeteksi gerakan SOS, sensor detak jantung (`MAX30102`) dicek di [`heartbeat_driver.h`](firmware_ai/heartbeat_driver.h) untuk menentukan tingkat urgensi (`HIGH` vs `CRITICAL`). |
+| **Verifikasi Sekunder BPM** | Setelah AI mendeteksi gerakan SOS, sensor detak jantung (`MAX30102`) dicek di [`heartbeat_driver.h`](../../firmware_ai/heartbeat_driver.h) untuk menentukan tingkat urgensi (`HIGH` vs `CRITICAL`). |

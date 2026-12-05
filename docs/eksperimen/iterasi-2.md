@@ -1,6 +1,6 @@
 # Laporan Hasil Pelatihan — Iterasi 2 (Optimasi Model Tanpa Data Baru)
 
-Dokumen ini merangkum **Iterasi 2** yang dijalankan langsung di **Bagian 10** [`notebooks/01_sos_tinyml_experiment.ipynb`](notebooks/01_sos_tinyml_experiment.ipynb) menggunakan dataset bersih **306 file (`S01`–`S11`, 2.826 windows)** yang sama persis dengan Iterasi 1, **tanpa merekam data baru**.
+Dokumen ini merangkum **Iterasi 2** yang dijalankan langsung di **Bagian 10** [`notebooks/01_sos_tinyml_experiment.ipynb`](../../notebooks/01_sos_tinyml_experiment.ipynb) menggunakan dataset bersih **306 file (`S01`–`S11`, 2.826 windows)** yang sama persis dengan Iterasi 1, **tanpa merekam data baru**.
 
 Tujuannya menguji 4 strategi peningkatan murni dari sisi algoritma & *post-processing* untuk menaikkan **F1-Score** dan menekan **False Alarm** (`26` window pada Iterasi 1).
 
@@ -8,7 +8,7 @@ Tujuannya menguji 4 strategi peningkatan murni dari sisi algoritma & *post-proce
 
 ## 1. Perbandingan Langsung: Iterasi 1 vs Eksperimen Iterasi 2
 
-![Perbandingan Iterasi 1 vs Iterasi 2 Tanpa Data Baru](outputs/reports/iterasi2_figs/iterasi2_tanpa_data_baru.png)
+![Perbandingan Iterasi 1 vs Iterasi 2 Tanpa Data Baru](../../outputs/reports/iterasi2_figs/iterasi2_tanpa_data_baru.png)
 
 | Skenario / Model | Threshold | F1-Score SOS | Recall SOS | Precision SOS | False Alarm Rate (FAR) | False Alarm (FP) | SOS Terlewat (FN) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -43,7 +43,7 @@ Tujuannya menguji 4 strategi peningkatan murni dari sisi algoritma & *post-proce
    - Penambahan sampel sintetik (*oversampling + jitter*) pada kelas SOS justru sedikit menggeser batas keputusan sehingga `Recall` turun ke `90.23%` (`F1 = 0.9194`).
    - `GradientBoosting` (`15` pohon dangkal) terlalu konservatif di data gerakan manusia (`F1 = 0.9038`).
 4. **Rekomendasi Pakai di Gelang ESP32-S3:**
-   - **Mode Prioritas Keamanan Maksimal (tangkap SOS setinggi mungkin):** Gunakan konfigurasi Iterasi 1 (`5×8`, `thr=0.40`, `Recall = 96.74%`) yang sudah ter-export di [`firmware_ai/sos_model.h`](firmware_ai/sos_model.h).
+   - **Mode Prioritas Keamanan Maksimal (tangkap SOS setinggi mungkin):** Gunakan konfigurasi Iterasi 1 (`5×8`, `thr=0.40`, `Recall = 96.74%`) yang sudah ter-export di [`firmware_ai/sos_model.h`](../../firmware_ai/sos_model.h).
    - **Mode Prioritas Anti-Alarm-Palsu (harian nyaman):** Gunakan **`Extended RF (10×6, leaf=3)` + `2-Window Smoothing`** (`Precision = 97.96%`, `FAR = 0.15%`, hanya 4 salah alarm).
 
 ---

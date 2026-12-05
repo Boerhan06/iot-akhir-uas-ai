@@ -32,7 +32,7 @@ Dokumen ini adalah panduan operasional di laboratorium untuk merekam dataset pri
 ## 2. Persiapan Awal (Hardware & Wi-Fi)
 
 1. **Firmware di Gelang ESP32-S3 SuperMini:**
-   - Pastikan gelang sudah di-flash dengan firmware Wi-Fi collector dari folder [`firmware_ai/wifi_collector/esp32_s3_data_collector/`](firmware_ai/wifi_collector/esp32_s3_data_collector/esp32_s3_data_collector.ino) (pin bawaan: `SDA = GPIO 8`, `SCL = GPIO 9`, motor getar = `GPIO 4`).
+   - Pastikan gelang sudah di-flash dengan firmware Wi-Fi collector dari folder [`firmware_ai/wifi_collector/esp32_s3_data_collector/`](../../firmware_ai/wifi_collector/esp32_s3_data_collector/esp32_s3_data_collector.ino) (pin bawaan: `SDA = GPIO 8`, `SCL = GPIO 9`, motor getar = `GPIO 4`).
    - Nyalakan gelang dan tunggu ~2 detik hingga motor bergetar singkat sekali tanda hotspot aktif.
 2. **Sambungkan Wi-Fi Laptop ke Hotspot Gelang:**
    - **SSID:** `SOS-Collector`
@@ -178,7 +178,7 @@ Contoh:
 - `S01_left_sos_wrist_twist_20261202_141520.csv`
 - `S01_right_adl_walking_20261202_141805.csv`
 
-Header 19 kolom (100% cocok dengan [`src/preprocess.py`](src/preprocess.py)):
+Header 19 kolom (100% cocok dengan [`src/preprocess.py`](../../src/preprocess.py)):
 ```csv
 timestamp_ms,ax,ay,az,acc_mag,gx,gy,gz,roll,pitch,mx,my,mz,heading,label,activity,subject_id,hand,session_id
 ```
@@ -186,7 +186,7 @@ timestamp_ms,ax,ay,az,acc_mag,gx,gy,gz,roll,pitch,mx,my,mz,heading,label,activit
 ### Melatih Ulang Model Setelah Data Primer Terkumpul
 1. Pastikan seluruh subjek (`S01`..`S20`, kiri & kanan) sudah terekam di `data/raw/`.
 2. Pindahkan atau hapus file dataset sintetis awal (`data/raw/synth_*.csv`) agar model dilatih 100% memakai data asli.
-3. Jalankan satu perintah untuk *preprocess*, *benchmark*, *tuning*, *export* C++ [`firmware_ai/sos_model.h`](firmware_ai/sos_model.h), dan *parity test* `g++`:
+3. Jalankan satu perintah untuk *preprocess*, *benchmark*, *tuning*, *export* C++ [`firmware_ai/sos_model.h`](../../firmware_ai/sos_model.h), dan *parity test* `g++`:
    ```powershell
    npm run ai:all
    ```

@@ -1,6 +1,6 @@
 # Laporan Hasil Pelatihan — Iterasi 1 (Dataset Asli 11 Subjek `S01`–`S11`)
 
-Dokumen ini merangkum seluruh hasil pembersihan data (*cleaning*), pelatihan model, evaluasi metrik, dan **panduan lengkap makna serta cara membaca setiap gambar grafik** (beserta gambarnya langsung) yang dihasilkan di [`notebooks/01_sos_tinyml_experiment.ipynb`](notebooks/01_sos_tinyml_experiment.ipynb).
+Dokumen ini merangkum seluruh hasil pembersihan data (*cleaning*), pelatihan model, evaluasi metrik, dan **panduan lengkap makna serta cara membaca setiap gambar grafik** (beserta gambarnya langsung) yang dihasilkan di [`notebooks/01_sos_tinyml_experiment.ipynb`](../../notebooks/01_sos_tinyml_experiment.ipynb).
 
 ---
 
@@ -9,20 +9,20 @@ Dokumen ini merangkum seluruh hasil pembersihan data (*cleaning*), pelatihan mod
 | Komponen | Hasil Iterasi 1 (Terverifikasi) | File / Referensi |
 | :--- | :--- | :--- |
 | **Sumber Data** | **100% Data Rekaman Asli** (`S01`–`S11`, 50 Hz GY-87) | `data/cleaned/` |
-| **Hasil Cleaning (`Polars`)** | **312 file** dicek → **306 lolos**, **6 ditolak** (`sos_too_weak`) | [`outputs/reports/cleaning_report.csv`](outputs/reports/cleaning_report.csv) |
+| **Hasil Cleaning (`Polars`)** | **312 file** dicek → **306 lolos**, **6 ditolak** (`sos_too_weak`) | [`outputs/reports/cleaning_report.csv`](../../outputs/reports/cleaning_report.csv) |
 | **Total Sliding Window** | **2.826 windows** (`215` SOS, `2.611` Normal, rasio `12.14 : 1`) | `data/processed/features.csv` |
-| **Model Terpilih (Tuned)** | **`RandomForest_Tiny`** (`n_estimators=5`, `max_depth=8`) | [`outputs/models/random_forest_tiny.joblib`](outputs/models/random_forest_tiny.joblib) |
-| **Threshold Optimal** | **`0.40`** (hasil optimasi Precision-Recall) | [`outputs/models/training_metadata.json`](outputs/models/training_metadata.json) |
+| **Model Terpilih (Tuned)** | **`RandomForest_Tiny`** (`n_estimators=5`, `max_depth=8`) | [`outputs/models/random_forest_tiny.joblib`](../../outputs/models/random_forest_tiny.joblib) |
+| **Threshold Optimal** | **`0.40`** (hasil optimasi Precision-Recall) | [`outputs/models/training_metadata.json`](../../outputs/models/training_metadata.json) |
 | **CV F1-Score (Tuned)** | **`0.9265`** (sebelum tuning `0.9095`) | `training_metadata.json` |
-| **Recall SOS (Tuned OOF)** | **`96.74%`** (`208 / 215` window SOS terdeteksi) | [`outputs/reports/false_alarm_by_adl.csv`](outputs/reports/false_alarm_by_adl.csv) |
-| **Struktur & Ukuran C++** | **`14.88 KB`** (`5` pohon, `211` node, `103` cabang `if-else`, `108` daun) | [`firmware_ai/sos_model.h`](firmware_ai/sos_model.h) |
-| **Parity Python vs C++ (`g++`)** | **`100.00%` (`80 / 80`)**, selisih probabilitas maks `0.0000000` | [`src/verify_cpp_parity.py`](src/verify_cpp_parity.py) |
+| **Recall SOS (Tuned OOF)** | **`96.74%`** (`208 / 215` window SOS terdeteksi) | [`outputs/reports/false_alarm_by_adl.csv`](../../outputs/reports/false_alarm_by_adl.csv) |
+| **Struktur & Ukuran C++** | **`14.88 KB`** (`5` pohon, `211` node, `103` cabang `if-else`, `108` daun) | [`firmware_ai/sos_model.h`](../../firmware_ai/sos_model.h) |
+| **Parity Python vs C++ (`g++`)** | **`100.00%` (`80 / 80`)**, selisih probabilitas maks `0.0000000` | [`src/verify_cpp_parity.py`](../../src/verify_cpp_parity.py) |
 
 ---
 
 ## 2. Hasil Cleaning Dataset (`Polars`)
 
-Dari **312 file CSV** mentah di `data/raw/` (11 subjek `S01`–`S11`), script [`src/clean_dataset.py`](src/clean_dataset.py) meloloskan **306 file** ke `data/cleaned/` dan menolak **6 file** karena puncak kecepatan sudutnya (`max |ω|`) di bawah ambang `150 deg/s` (klip SOS telat digerakkan atau hampir diam):
+Dari **312 file CSV** mentah di `data/raw/` (11 subjek `S01`–`S11`), script [`src/clean_dataset.py`](../../src/clean_dataset.py) meloloskan **306 file** ke `data/cleaned/` dan menolak **6 file** karena puncak kecepatan sudutnya (`max |ω|`) di bawah ambang `150 deg/s` (klip SOS telat digerakkan atau hampir diam):
 
 | File Ditolak | Subjek | Baris Raw → Clean | `max \|ω\|` (`deg/s`) | Alasan |
 | :--- | :---: | :---: | :---: | :--- |
@@ -39,7 +39,7 @@ Dari **312 file CSV** mentah di `data/raw/` (11 subjek `S01`–`S11`), script [`
 
 ### Bagian 1 — Audit Cleaning Dataset IMU (`Polars`)
 
-![Audit Cleaning Dataset Polars](outputs/reports/iterasi1_figs/01_audit_cleaning_polars.png)
+![Audit Cleaning Dataset Polars](../../outputs/reports/iterasi1_figs/01_audit_cleaning_polars.png)
 
 1. **Kiri Atas — Distribusi File Lolos per Subjek (`SOS vs ADL`):**
    - **Makna:** Menunjukkan proporsi file SOS (merah) dan ADL Normal (biru) untuk masing-masing subjek `S01`–`S11`.
@@ -58,7 +58,7 @@ Dari **312 file CSV** mentah di `data/raw/` (11 subjek `S01`–`S11`), script [`
 
 ### Bagian 2 — Sinyal Mentah 6-Axis GY-87 + Kecepatan Sudut Total `|ω|`
 
-![Sinyal 6-Axis GY-87 dan Kecepatan Sudut Total](outputs/reports/iterasi1_figs/02_sinyal_gy87_dan_omega.png)
+![Sinyal 6-Axis GY-87 dan Kecepatan Sudut Total](../../outputs/reports/iterasi1_figs/02_sinyal_gy87_dan_omega.png)
 
 Grid 4 baris × 3 kolom membandingkan `sos_wrist_twist` melawan 3 aktivitas jebakan (*hard-negative*: `adl_writing`, `adl_waving`, `adl_clapping`):
 - **Kolom 1 — Accelerometer (`ax, ay, az` dalam `g`):** Menunjukkan perubahan gravitasi dan hentakan linear.
@@ -70,7 +70,7 @@ Grid 4 baris × 3 kolom membandingkan `sos_wrist_twist` melawan 3 aktivitas jeba
 
 ### Bagian 3 — Distribusi 4 Fitur Kunci, Boxplot Outlier (IQR), & Proyeksi PCA 2D
 
-![Distribusi 4 Fitur Kunci dan Boxplot IQR Outlier](outputs/reports/iterasi1_figs/03_distribusi_fitur_dan_iqr_outlier.png)
+![Distribusi 4 Fitur Kunci dan Boxplot IQR Outlier](../../outputs/reports/iterasi1_figs/03_distribusi_fitur_dan_iqr_outlier.png)
 
 1. **Histogram (Baris Atas) & Boxplot Outlier IQR (Baris Bawah):**
    - **Makna:** Membandingkan 4 fitur giroskop terkuat (`gx_rms`, `gx_ptp`, `gyro_svm_rms`, `gyro_to_acc_energy_ratio`) antara kelas Normal (abu-abu) vs SOS (merah).
@@ -78,7 +78,7 @@ Grid 4 baris × 3 kolom membandingkan `sos_wrist_twist` melawan 3 aktivitas jeba
      - Pada **Histogram**, semakin terpisah puncak abu-abu (kiri) dan merah (kanan), semakin mudah AI membedakan SOS dari aktivitas biasa.
      - Pada **Boxplot**, kotak adalah rentang 25%–75% data (*IQR*), garis tengah adalah median, dan titik-titik di luar kumis (*whisker*) adalah **outlier alami** (saat subjek memuntir lebih kencang/pelan dari rata-rata).
 
-![Proyeksi PCA 2D 38 Fitur IMU](outputs/reports/iterasi1_figs/04_pca_2d_klaster.png)
+![Proyeksi PCA 2D 38 Fitur IMU](../../outputs/reports/iterasi1_figs/04_pca_2d_klaster.png)
 
 2. **Visualisasi PCA 2D (38 Fitur IMU):**
    - **Makna:** Memadatkan 38 fitur menjadi 2 sumbu (`PC1` dan `PC2`) untuk melihat peta klaster seluruh 2.826 window.
@@ -88,11 +88,11 @@ Grid 4 baris × 3 kolom membandingkan `sos_wrist_twist` melawan 3 aktivitas jeba
 
 ### Bagian 4 — Benchmark 5 Model ML Klasik (`GroupKFold` per Subjek)
 
-![Perbandingan Performa 5 Model ML](outputs/reports/iterasi1_figs/05_benchmark_5_model.png)
+![Perbandingan Performa 5 Model ML](../../outputs/reports/iterasi1_figs/05_benchmark_5_model.png)
 
-![ROC Curve dan Precision-Recall Curve](outputs/reports/iterasi1_figs/06_roc_dan_pr_curves.png)
+![ROC Curve dan Precision-Recall Curve](../../outputs/reports/iterasi1_figs/06_roc_dan_pr_curves.png)
 
-Hasil lengkap dari [`outputs/reports/benchmark_summary.csv`](outputs/reports/benchmark_summary.csv):
+Hasil lengkap dari [`outputs/reports/benchmark_summary.csv`](../../outputs/reports/benchmark_summary.csv):
 
 | Model | Accuracy | Precision SOS | Recall SOS | F1-Score SOS | ROC-AUC | PR-AUC | False Alarm Rate | TP / FP / TN / FN |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -111,7 +111,7 @@ Hasil lengkap dari [`outputs/reports/benchmark_summary.csv`](outputs/reports/ben
 
 ### Bagian 5 — TinyML Trade-off & Optimasi Threshold Probabilitas
 
-![TinyML Trade-off dan Optimasi Threshold](outputs/reports/iterasi1_figs/07_tinyml_tradeoff_dan_threshold.png)
+![TinyML Trade-off dan Optimasi Threshold](../../outputs/reports/iterasi1_figs/07_tinyml_tradeoff_dan_threshold.png)
 
 1. **Kiri — F1-Score vs Ukuran Flash ESP32-S3 (`KB`):**
    - **Makna:** Memplot performa F1 terhadap estimasi ukuran kode C++ (`n_estimators` = `5, 10, 15, 20, 30` × `max_depth` = `4, 6, 8`).
@@ -123,7 +123,7 @@ Hasil lengkap dari [`outputs/reports/benchmark_summary.csv`](outputs/reports/ben
 
 ### Bagian 6 — Learning Curve & Generalisasi per Subjek (`S01`–`S11`)
 
-![Learning Curve dan Performa per Subjek](outputs/reports/iterasi1_figs/08_learning_curve_dan_per_subjek.png)
+![Learning Curve dan Performa per Subjek](../../outputs/reports/iterasi1_figs/08_learning_curve_dan_per_subjek.png)
 
 1. **Learning Curve (Kiri):**
    - **Makna:** Menguji apakah model *overfitting* (menghafal data latih) atau kurang data (*underfitting*).
@@ -150,7 +150,7 @@ Hasil lengkap dari [`outputs/reports/benchmark_summary.csv`](outputs/reports/ben
 ### Bagian 7 — 4 Jenis Confusion Matrix, False Alarm per ADL, & Feature Importance
 
 #### 7A. Dual Confusion Matrix 2×2 (`Tuned RandomForest_Tiny`)
-![Dual Confusion Matrix 2x2](outputs/reports/iterasi1_figs/09_cm_dual_2x2.png)
+![Dual Confusion Matrix 2x2](../../outputs/reports/iterasi1_figs/09_cm_dual_2x2.png)
 - **Cara baca:**
   - **Kiri Atas (`TN`):** Normal benar ditebak Normal (`2.585` window / `99.00%`).
   - **Kanan Atas (`FP` / False Alarm):** Normal salah dikira SOS (`26` window / `1.00%`).
@@ -158,31 +158,31 @@ Hasil lengkap dari [`outputs/reports/benchmark_summary.csv`](outputs/reports/ben
   - **Kanan Bawah (`TP`):** SOS benar terdeteksi (`208` window / `96.74%`).
 
 #### 7B. Perbandingan Confusion Matrix 5 Model Benchmark (`GroupKFold` OOF)
-![Perbandingan Confusion Matrix 5 Model](outputs/reports/iterasi1_figs/10_cm_5_model_benchmark.png)
+![Perbandingan Confusion Matrix 5 Model](../../outputs/reports/iterasi1_figs/10_cm_5_model_benchmark.png)
 - **Cara baca:** Membandingkan langsung kotak `FP` (kanan atas) dan `FN` (kiri bawah) dari kelima model. `RandomForest_Tiny` mencetak `F1` terbaik (`0.910` sebelum threshold tuning) dengan `FP` paling kecil (`14`).
 
 #### 7C. Confusion Matrix Detail per Aktivitas (9×2)
-![Confusion Matrix Detail 9x2 per Aktivitas](outputs/reports/iterasi1_figs/11_cm_9x2_per_aktivitas.png)
+![Confusion Matrix Detail 9x2 per Aktivitas](../../outputs/reports/iterasi1_figs/11_cm_9x2_per_aktivitas.png)
 - **Cara baca:** Setiap baris adalah 1 aktivitas nyata; kolom kanan menunjukkan berapa persen & berapa window aktivitas itu yang memicu prediksi SOS. Sumber *false alarm* hanya berasal dari 4 aktivitas (`adl_waving` `4.78%`, `adl_writing` `3.76%`, `adl_eating` `0.94%`, `adl_reaching` `0.32%`), sedangkan `adl_idle`, `adl_walking`, `adl_typing`, dan `adl_clapping` **0.00% salah deteksi**.
 
 #### 7D. Multi-Class Confusion Matrix 9×9 (`GroupKFold`)
-![Multi-Class Confusion Matrix 9x9](outputs/reports/iterasi1_figs/12_cm_9x9_multiclass.png)
+![Multi-Class Confusion Matrix 9x9](../../outputs/reports/iterasi1_figs/12_cm_9x9_multiclass.png)
 - **Cara baca:** Diagonal utama (kiri atas ke kanan bawah) menunjukkan akurasi pengenalan masing-masing dari ke-9 gerakan. Kotak biru di luar diagonal menunjukkan gerakan apa yang paling mirip satu sama lain (misalnya `adl_writing` vs `adl_typing` atau `adl_eating` vs `adl_reaching`).
 
 #### 7E. Recall SOS vs False Alarm per ADL & Top-15 Feature Importance
-![False Alarm per ADL dan Top-15 Feature Importance](outputs/reports/iterasi1_figs/13_false_alarm_dan_feature_importance.png)
+![False Alarm per ADL dan Top-15 Feature Importance](../../outputs/reports/iterasi1_figs/13_false_alarm_dan_feature_importance.png)
 - **Cara baca:** Panel kiri membandingkan Recall SOS (`96.7%`, merah) vs False Alarm tiap ADL (biru). Panel kanan menunjukkan 15 fitur yang paling menentukan keputusan pohon (`gyro_svm_*`, `gx_*`, `gyro_to_acc_energy_ratio`, dll.).
 
 ---
 
 ### Bagian 7B — Heatmap Pemilihan Jumlah Pohon & Kedalaman + Diagram Pohon Keputusan
 
-![Heatmap Jumlah Pohon vs Kedalaman Cabang](outputs/reports/iterasi1_figs/14_heatmap_pohon_vs_depth.png)
+![Heatmap Jumlah Pohon vs Kedalaman Cabang](../../outputs/reports/iterasi1_figs/14_heatmap_pohon_vs_depth.png)
 
 1. **Heatmap `n_estimators` vs `max_depth`:**
    - **Cara baca:** Peta kiri menampilkan CV F1-Score seluruh **15 kombinasi** (`5, 10, 15, 20, 30` pohon × `depth 4, 6, 8`), sedangkan peta kanan menampilkan ukuran C++-nya (`KB`). Kombinasi **`5` pohon & `max_depth=8`** meraih F1 tertinggi (**`0.9209`** sebelum threshold tuning) dengan ukuran sangat ringan (**`11.72 KB`** estimasi / `14.88 KB` aktual).
 
-![Visualisasi Diagram Pohon Keputusan #0](outputs/reports/iterasi1_figs/15_visualisasi_pohon_0.png)
+![Visualisasi Diagram Pohon Keputusan #0](../../outputs/reports/iterasi1_figs/15_visualisasi_pohon_0.png)
 
 2. **Diagram Pohon Keputusan (`plot_tree` Pohon #0, 4 Level Teratas):**
    - **Makna:** Menunjukkan aturan `if-else` asli yang dijalankan oleh ESP32-S3 (`sos_model.h`). Total ke-5 pohon memiliki **`211` node**, **`103` cabang `if-else`**, dan **`108` daun keputusan**.
@@ -195,7 +195,7 @@ Hasil lengkap dari [`outputs/reports/benchmark_summary.csv`](outputs/reports/ben
 1. **Kenapa `Accuracy` tidak dijadikan patokan tunggal?**
    Karena kelas Normal vs SOS timpang (`2611 : 215` = `12.14 : 1`), menebak "Normal terus" saja sudah menghasilkan *dummy accuracy* **`92.39%`**. Jadi metrik utama yang dipakai adalah **`F1-Score (0.9265)`**, **`PR-AUC (0.9595)`**, dan **`False Alarm per ADL`**.
 2. **Evaluasi Iterasi 1:**
-   Model sudah sangat layak untuk di-flash ke **ESP32-S3 SuperMini** ([`firmware_ai/sos_model.h`](firmware_ai/sos_model.h), `14.88 KB`, `100%` parity `g++`), dengan *Recall SOS* `96.74%` dan *False Alarm* `0%` pada jalan, diam, mengetik, dan tepuk tangan.
+   Model sudah sangat layak untuk di-flash ke **ESP32-S3 SuperMini** ([`firmware_ai/sos_model.h`](../../firmware_ai/sos_model.h), `14.88 KB`, `100%` parity `g++`), dengan *Recall SOS* `96.74%` dan *False Alarm* `0%` pada jalan, diam, mengetik, dan tepuk tangan.
 3. **Saran Peningkatan untuk Iterasi 2:**
    - Rekam ulang **6 klip SOS yang ditolak** (pada `S01`, `S06`, `S11`) serta tambah variasi gerakan `adl_waving` dan `adl_writing` pada `S01` dan `S02` untuk menekan 22 *false alarm* dari kedua aktivitas tersebut.
    - Uji coba *live inference* langsung di gelang ESP32-S3 untuk memastikan `P(SOS) >= 0.40` stabil pada skenario nyata.

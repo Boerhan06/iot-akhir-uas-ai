@@ -10,22 +10,21 @@
 <p>
   <img src="https://img.shields.io/badge/MCU-ESP32--S3%20SuperMini-E7352C?style=for-the-badge&logo=espressif&logoColor=white" alt="ESP32-S3" />
   <img src="https://img.shields.io/badge/IMU-GY--87%2010--DOF%2050Hz-2563EB?style=for-the-badge" alt="GY-87 (MPU6050 + HMC5883L)" />
-  <img src="https://img.shields.io/badge/TinyML-Random%20Forest%203.08KB-16A34A?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="TinyML" />
+  <img src="https://img.shields.io/badge/TinyML-Random%20Forest%2021.62KB-16A34A?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="TinyML" />
   <img src="https://img.shields.io/badge/Database-Firebase%20RTDB-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" alt="Firebase" />
   <img src="https://img.shields.io/badge/Export-Zero--Dependency%20C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++" />
   <img src="https://img.shields.io/badge/CLI-npm%20scripts-CB3837?style=for-the-badge&logo=npm&logoColor=white" alt="npm" />
 </p>
 
-[Panduan Instalasi](instalisasi.md) •
-[Panduan Cleaning Data](cleaning.md) •
-[Panduan Presentasi & Q&A](PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md) •
-[Panduan Ambil Data Wi-Fi](PANDUAN_SOS_DATA_STUDIO_WIFI.md) •
+[Instalasi](docs/panduan/instalisasi.md) •
+[Ambil Data Studio](docs/panduan/PANDUAN_SOS_DATA_STUDIO_WIFI.md) •
+[Cleaning Polars](docs/panduan/cleaning.md) •
+[Penjelasan Model](docs/panduan/penjelasan_model.md) •
+[Upload ke ESP32-S3](docs/panduan/upload-tiny.md) •
+[Laporan Iterasi 1–3](docs/eksperimen/iterasi-2.md) •
+[Q&A Dosen](docs/panduan/PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md) •
 [Arsitektur](#-arsitektur-sistem) •
-[Perintah npm](#-perintah-singkat-npm-run) •
-[Notebook & Grafik](#-eksperimen-interaktif-ipynb--galeri-evaluasi) •
-[Firebase RTDB](#-integrasi-firebase-realtime-database) •
-[Referensi Ilmiah](#-referensi-ilmiah-utama) •
-[Dokumen PR](#-dokumentasi-pr-minggu-1-divisi-ai)
+[Perintah npm](#-perintah-singkat-npm-run)
 
 </div>
 
@@ -37,18 +36,20 @@
 
 Model **Random Forest** diekspor menjadi file header C++ murni (*zero-dependency*) sehingga dapat langsung di-`#include` pada Arduino IDE / PlatformIO tanpa runtime berat. Sensor **Heartbeat (BPM)** digunakan sebagai **verifikasi sekunder (*rule-based urgency*)** untuk mencegah *motion artifact* PPG saat tangan bergerak, lalu hasilnya diteruskan ke **MQTT / Firebase Realtime Database**.
 
-### Highlight Performa Model Saat Ini
+### Highlight Performa Model Saat Ini (Iterasi 2 — 11 Subjek Asli `S01`–`S11`)
 
 | Metrik Evaluasi | Hasil Terverifikasi | Keterangan |
 | :--- | :---: | :--- |
-| **Model Terpilih (Tuned)** | `RandomForest_Tiny` | `n_estimators=5`, `max_depth=4`, `GroupKFold` per subjek |
-| **Threshold Optimal** | **`0.60`** | Hasil optimasi kurva *Precision-Recall* (bukan tebakan manual) |
-| **CV F1-Score / Recall SOS** | **`0.9948` / `98.96%`** | Diuji pada 6 subjek (990 windows, termasuk 3 *hard-negative* ADL) |
-| **False Alarm Rate (FAR)** | **`0.00%`** | Nol salah deteksi (0/894) pada 8 aktivitas harian (jalan, mengetik, melambai, dll.) |
-| **Ukuran TinyML C++ (`sos_model.h`)** | **`3.08 KB`** | 5 pohon, 41 node total, murni C++ tanpa library ML tambahan |
-| **Parity Python vs C++ (`g++`)** | **`100.00%` (80/80)** | Selisih probabilitas maksimum `0.0000000` |
+| **Model Terpilih (Iterasi 2)** | `RandomForest_Tiny` | `n_estimators=10`, `max_depth=6`, `min_samples_leaf=3`, `GroupKFold` per subjek |
+| **Threshold Optimal** | **`0.523`** | Hasil optimasi kurva *Precision-Recall* |
+| **CV F1-Score / Recall SOS** | **`0.9297` / `95.35%`** | Diuji pada **11 subjek asli** (2.826 windows, rasio `12.14 : 1`) |
+| **False Alarm Rate (FAR)** | **`0.80%`** *(turun ke **`0.15%`** dgn 2-Win Smooth)* | Nol salah deteksi pada jalan kaki, diam, mengetik, dan tepuk tangan |
+| **Ukuran TinyML C++ (`sos_model.h`)** | **`21.62 KB`** | 10 pohon, 330 node total, murni C++ tanpa library ML tambahan |
+| **Parity Python vs C++ (`g++`)** | **`100.00%` (80/80)** | Selisih probabilitas maksimum `0.0000001` |
 
-> **Persiapan Presentasi / Sidang Dosen:** Baca panduan lengkap justifikasi model, fitur, GY-87, Firebase, dan bank 22 pertanyaan kritis dosen di **[`PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md`](PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md)**.
+> **Peta Dokumentasi Lengkap:**
+> - **Panduan Praktis (`docs/panduan/`):** [Instalasi](docs/panduan/instalisasi.md) · [Ambil Data Studio](docs/panduan/PANDUAN_SOS_DATA_STUDIO_WIFI.md) · [Cleaning Polars](docs/panduan/cleaning.md) · [Penjelasan 5 Model](docs/panduan/penjelasan_model.md) · [Upload ke ESP32-S3](docs/panduan/upload-tiny.md) · [Presentasi & 22 Q&A Dosen](docs/panduan/PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md)
+> - **Laporan Eksperimen (`docs/eksperimen/`):** [Iterasi 1 (Baseline + 15 Grafik)](docs/eksperimen/iterasi-1.md) · [Iterasi 2 (Optimasi Tanpa Data Baru)](docs/eksperimen/iterasi-2.md) · [Persiapan Iterasi 3](docs/eksperimen/iterasi-3.md)
 
 ---
 
@@ -114,7 +115,7 @@ Setelah data real terkumpul, ikuti langkah cleaning & training lewat terminal di
 
 ### Step-by-Step Cleaning Data (`uv` + `Polars`) & Training Lewat Terminal
 
-> Panduan lengkap beserta flowchart dan penjelasan aturan validasi tersedia di **[`cleaning.md`](cleaning.md)**, sedangkan daftar software & script download lengkap ada di **[`instalisasi.md`](instalisasi.md)**.
+> Panduan lengkap beserta flowchart dan penjelasan aturan validasi tersedia di **[`docs/panduan/cleaning.md`](docs/panduan/cleaning.md)**, sedangkan daftar software & script download lengkap ada di **[`docs/panduan/instalisasi.md`](docs/panduan/instalisasi.md)**.
 
 ```powershell
 # 1. Install Polars ke .venv proyek menggunakan uv (cukup sekali)
@@ -248,8 +249,9 @@ Jalankan `npm run firebase:test` untuk langsung mengirim hasil inferensi TinyML 
 | 4 | [04 — Arsitektur TinyML & Metode Evaluasi](docs/ai/04_arsitektur_tinyml_dan_evaluasi_model.md) | Formula 38 fitur ringan, kandidat ML klasik, *rule-based urgency* BPM, & evaluasi `GroupKFold` |
 | 5 | [05 — Kontrak Integrasi Engineer & Fullstack](docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md) | Kontrak format Serial CSV, API C++ `sos_predict_proba()`, dan payload JSON MQTT/Firebase |
 | 6 | [06 — Sintesis Seluruh Literatur & Kesimpulan Pilihan Teknis](docs/ai/06_sintesis_literatur_dan_kesimpulan_pilihan_teknis.md) | Rangkuman 7 klaster (33 referensi) → justifikasi ilmiah pemilihan model Random Forest, 38 fitur, library, & Firebase |
-| ★ | **[Panduan Presentasi & Q&A Sidang Dosen](PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md)** | **Justifikasi lengkap model, fitur, GY-87, gestur, Firebase, & bank 22 pertanyaan kritis/jebakan dosen** |
-| ★ | **[Panduan SOS Data Studio (Wi-Fi 50 Hz)](PANDUAN_SOS_DATA_STUDIO_WIFI.md)** | **SOP lengkap pemakaian web pengambilan data Wi-Fi anti-lag, kalibrasi 1x, 9 gerakan, & troubleshooting lab** |
+| ★ | **[Panduan Presentasi & Q&A Sidang Dosen](docs/panduan/PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md)** | **Justifikasi lengkap model, fitur, GY-87, gestur, Firebase, & bank 22 pertanyaan kritis/jebakan dosen** |
+| ★ | **[Panduan SOS Data Studio (Wi-Fi & USB 50 Hz)](docs/panduan/PANDUAN_SOS_DATA_STUDIO_WIFI.md)** | **SOP lengkap pemakaian web pengambilan data anti-lag, kalibrasi 1x, 9 gerakan, & troubleshooting lab** |
+| ★ | **[Panduan Upload Model ke ESP32-S3](docs/panduan/upload-tiny.md)** | **Langkah compile & upload `sos_model.h` + firmware ke ESP32-S3 SuperMini via Arduino IDE / CLI** |
 
 ---
 
@@ -280,16 +282,15 @@ Proyek ini berlandaskan **37 referensi ilmiah tervalidasi**, terdiri dari **33 r
 
 ```text
 iot-last/
-├── instalisasi.md                                  # Daftar software, script download, & cek environment
-├── cleaning.md                                     # Flowchart & panduan cleaning data dengan uv + Polars
-├── PANDUAN_PRESENTASI_DAN_QNA_DOSEN.md             # Panduan lengkap justifikasi arsitektur & 22 Q&A sidang dosen
-├── PANDUAN_SOS_DATA_STUDIO_WIFI.md                 # Panduan lengkap web pengambilan data Wi-Fi 50 Hz di lab
+├── README.md                                       # Halaman utama, ringkasan metrik, & peta dokumentasi
 ├── assets/
 │   └── logo.png                                    # Logo utama bersudut melengkung
 ├── docs/
 │   ├── MASTER_LITERATUR_PROJECT_IOT_GELANG_SOS.md  # Master 7 klaster literatur (33 referensi inti)
 │   ├── all refrensi/                               # Koleksi PDF referensi (termasuk 4 studi baru 2025–2026)
-│   └── ai/                                         # 6 dokumen deliverable & sintesis literatur Divisi AI
+│   ├── ai/                                         # 6 dokumen deliverable & sintesis literatur Divisi AI
+│   ├── panduan/                                    # Panduan instalasi, studio data, cleaning, model, upload ESP32, & Q&A
+│   └── eksperimen/                                 # Laporan iterasi-1.md, iterasi-2.md, & iterasi-3.md
 ├── notebooks/
 │   └── 01_sos_tinyml_experiment.ipynb              # Notebook eksperimen interaktif (9 grafik inline)
 ├── scripts/

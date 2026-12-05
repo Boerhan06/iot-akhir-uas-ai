@@ -11,10 +11,10 @@ Dokumen ini berisi daftar lengkap software, runtime, library, dan script downloa
 | 1 | **Git** | Terbaru | Clone repository & manajemen versi | Wajib |
 | 2 | **Python** | `3.11` atau `3.12` | Menjalankan SOS Data Studio, preprocessing, & training AI | Wajib |
 | 3 | **uv (Astral)** | Terbaru | Membuat `.venv` & install paket Python (`requirements.txt`, `polars`) super cepat | Wajib |
-| 4 | **Node.js + npm** | `20 LTS` / `22 LTS` | Menjalankan shortcut `npm run ...` di [package.json](package.json) & Firebase CLI | Wajib |
-| 5 | **Polars + Dependensi Python** | Lihat [requirements.txt](requirements.txt) | Cleaning data, ekstraksi 38 fitur IMU, training Random Forest, & Serial USB | Wajib |
+| 4 | **Node.js + npm** | `20 LTS` / `22 LTS` | Menjalankan shortcut `npm run ...` di [package.json](../../package.json) & Firebase CLI | Wajib |
+| 5 | **Polars + Dependensi Python** | Lihat [requirements.txt](../../requirements.txt) | Cleaning data, ekstraksi 38 fitur IMU, training Random Forest, & Serial USB | Wajib |
 | 6 | **Arduino IDE 2 + Core `esp32:esp32`** | IDE 2.x + Core `esp32` | Compile & upload firmware ke **ESP32-S3 SuperMini** | Wajib (Hardware) |
-| 7 | **Compiler C++ (`g++`)** | MinGW-w64 / GCC | Verifikasi parity 100% antara model Python dan [firmware_ai/sos_model.h](firmware_ai/sos_model.h) | Opsional (`ai:verify`) |
+| 7 | **Compiler C++ (`g++`)** | MinGW-w64 / GCC | Verifikasi parity 100% antara model Python dan [firmware_ai/sos_model.h](../../firmware_ai/sos_model.h) | Opsional (`ai:verify`) |
 | 8 | **Firebase CLI** | `firebase-tools@latest` | Deploy rules & uji coba Firebase RTDB | Opsional |
 
 ---
@@ -97,7 +97,7 @@ npm run setup
 uv pip install --python .venv\Scripts\python.exe polars
 ```
 
-Daftar library Python yang terpasang otomatis dari [requirements.txt](requirements.txt) + `polars`:
+Daftar library Python yang terpasang otomatis dari [requirements.txt](../../requirements.txt) + `polars`:
 - `numpy`, `pandas`, `polars` (olah & cleaning data CSV 50 Hz)
 - `scikit-learn`, `scipy`, `joblib` (training & evaluasi model TinyML)
 - `matplotlib` (grafik evaluasi, confusion matrix, ROC/PR curve)
@@ -141,6 +141,6 @@ Jika semua tampil versi tanpa error merah, laptop sudah **100% siap** menjalanka
 | `.\.venv\Scripts\python.exe -m src.clean_dataset` | Membersihkan & mengaudit dataset mentah menggunakan `Polars` (lihat [cleaning.md](cleaning.md)) |
 | `.\.venv\Scripts\python.exe -m src.preprocess --raw-dir data/cleaned` | Ekstraksi 38 fitur IMU (sliding window 2 detik @ 50 Hz) dari data bersih |
 | `npm run ai:train` | Melatih & membandingkan model ML, menghasilkan grafik & laporan di `outputs/reports/` |
-| `npm run ai:export` | Export model terbaik menjadi header C++ di [firmware_ai/sos_model.h](firmware_ai/sos_model.h) |
+| `npm run ai:export` | Export model terbaik menjadi header C++ di [firmware_ai/sos_model.h](../../firmware_ai/sos_model.h) |
 | `npm run ai:verify` | Verifikasi 100% parity antara prediksi Python dan C++ `sos_model.h` |
 | `npm run ai:all` | Menjalankan seluruh pipeline AI (`preprocess` + `train` + `export` + `verify`) sekaligus |

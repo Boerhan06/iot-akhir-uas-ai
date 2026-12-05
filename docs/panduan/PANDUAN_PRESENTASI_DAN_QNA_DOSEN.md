@@ -3,7 +3,7 @@
 **Proyek:** *Smart SOS Gesture Wristband — Sistem Pengenalan Gerakan Permintaan Bantuan Berbasis TinyML, ESP32-S3, dan Firebase IoT*  
 **Tim:** Kelompok 2 (PM: Yasir | AI: Burhan, Rasya, Harun | Engineer: Tyas, Kenji, Zulfa, Nelah, Bayu, Diki, Faiz | Fullstack: Alif, Dapin, Bob)
 
-> **Tujuan Dokumen Ini:** Menjadi pegangan tunggal saat presentasi/sidang UAS untuk menjelaskan **mengapa setiap keputusan teknis diambil** (bukan sekadar "ikut-ikutan"), didukung bukti empiris dari **37 referensi ilmiah** ([33 referensi inti](docs/MASTER_LITERATUR_PROJECT_IOT_GELANG_SOS.md) + 4 referensi tambahan tervalidasi di `docs/all refrensi/`), serta menyiapkan **22 jawaban kritis atas pertanyaan dan jebakan dosen**.
+> **Tujuan Dokumen Ini:** Menjadi pegangan tunggal saat presentasi/sidang UAS untuk menjelaskan **mengapa setiap keputusan teknis diambil** (bukan sekadar "ikut-ikutan"), didukung bukti empiris dari **37 referensi ilmiah** ([33 referensi inti](../../docs/MASTER_LITERATUR_PROJECT_IOT_GELANG_SOS.md) + 4 referensi tambahan tervalidasi di `docs/all refrensi/`), serta menyiapkan **22 jawaban kritis atas pertanyaan dan jebakan dosen**.
 
 ---
 
@@ -36,9 +36,9 @@
 | **IMU Utama** | **GY-87 (MPU6050 6-axis + HMC5883L/QMC5883L 3-axis Magnetometer)** | Modul 10-DOF murah & mudah didapat. Kita menggunakan **MPU6050** (Accelerometer `±8g` + Gyroscope `±500 dps`, DLPF 21 Hz) untuk deteksi gestur dan orientasi `Roll/Pitch`, serta **Magnetometer** (`Heading` & arah mata angin) untuk konteks lokasi/orientasi di dashboard. Kombinasi **MPU6050 + ESP32-S3** juga dipakai langsung pada studi Edge AI **Mohan et al. (2026)**. |
 | **Sensor Detak Jantung** | **MAX30102** (I2C `0x57`, *auto-detect*, dengan *fallback* PulseSensor analog) | Memberikan data fisiologis (BPM) untuk menentukan tingkat urgensi (`HIGH` vs `CRITICAL`). |
 | **Aktuator Lokal** | **LED + Buzzer** | Gelang didesain ***screenless*** (tanpa layar) demi hemat baterai, tahan banting, dan bisa dioperasikan dalam kondisi panik/gelap. LED + Buzzer memberi umpan balik instan (< 200 ms) bahwa SOS terpicu, bahkan jika Wi-Fi sedang putus. |
-| **Firmware C++** | **100% Zero-External-Library** (`Wire.h`, `WiFi.h`, `HTTPClient.h`, `time.h` bawaan ESP32 Core) | Menghilangkan konflik versi library Arduino IDE (seperti `Adafruit_MPU6050`, `I2Cdevlib`, atau `TensorFlow Lite Micro` yang sering gagal kompilasi antar-laptop). Seluruh driver GY-87 ([`gy87_driver.h`](firmware_ai/gy87_driver.h)), sensor detak jantung ([`heartbeat_driver.h`](firmware_ai/heartbeat_driver.h)), ekstraksi fitur ([`sos_features.h`](firmware_ai/sos_features.h)), dan model ML ([`sos_model.h`](firmware_ai/sos_model.h)) ditulis langsung dengan register I2C dan C++ standar. |
+| **Firmware C++** | **100% Zero-External-Library** (`Wire.h`, `WiFi.h`, `HTTPClient.h`, `time.h` bawaan ESP32 Core) | Menghilangkan konflik versi library Arduino IDE (seperti `Adafruit_MPU6050`, `I2Cdevlib`, atau `TensorFlow Lite Micro` yang sering gagal kompilasi antar-laptop). Seluruh driver GY-87 ([`gy87_driver.h`](../../firmware_ai/gy87_driver.h)), sensor detak jantung ([`heartbeat_driver.h`](../../firmware_ai/heartbeat_driver.h)), ekstraksi fitur ([`sos_features.h`](../../firmware_ai/sos_features.h)), dan model ML ([`sos_model.h`](../../firmware_ai/sos_model.h)) ditulis langsung dengan register I2C dan C++ standar. |
 
-**Detail Penting di Firmware Real ([`esp32_s3_sos_inference.ino`](firmware_ai/esp32_s3_sos_inference.ino)):**
+**Detail Penting di Firmware Real ([`esp32_s3_sos_inference.ino`](../../firmware_ai/esp32_s3_sos_inference.ino)):**
 - **Auto-detect Magnetometer:** Banyak modul GY-87 di pasaran memakai chip tiruan QMC5883L (`0x0D`) alih-alih HMC5883L asli (`0x1E`). Driver `gy87_driver.h` otomatis mengaktifkan *I2C Bypass* pada MPU6050 lalu mendeteksi kedua alamat tersebut.
 - **Timestamp NTP Asli:** Sinkronisasi waktu via `configTime(7 * 3600, 0, "pool.ntp.org", "time.google.com")` (WIB) menghasilkan Unix epoch milidetik yang valid untuk Firebase.
 - **Pembacaan Baterai LiPo Real:** Menggunakan `analogReadMilliVolts()` melalui pembagi tegangan 100k/100k ke kurva tegangan LiPo 3.30V–4.20V (bukan nilai *hardcoded*).
@@ -71,7 +71,7 @@
 - **Kenapa Overlap 50% (stride 1.0 detik / 50 sampel)?** Mencegah *boundary-splitting problem* (gestur yang kebetulan dimulai di tengah window tetap tertangkap utuh di window berikutnya) dan memberikan waktu respons inferensi setiap **1.0 detik**.
 
 ### B. Kenapa 38 Fitur Statistik Ringan (Bukan Raw Signal atau FFT Berat)?
-Setiap window (100 sampel) diringkas menjadi **38 fitur `float32`** ([`src/features.py`](src/features.py) & [`firmware_ai/sos_features.h`](firmware_ai/sos_features.h)):
+Setiap window (100 sampel) diringkas menjadi **38 fitur `float32`** ([`src/features.py`](../../src/features.py) & [`firmware_ai/sos_features.h`](../../firmware_ai/sos_features.h)):
 - **30 fitur per-sumbu (`ax, ay, az, gx, gy, gz`):** `mean, std, min, max, rms` (6 × 5 = 30).
 - **4 fitur komposit magnitudo & korelasi:** `acc_mag_mean`, `acc_mag_std`, `gyro_mag_mean`, `gyro_mag_rms` (terinspirasi fitur SVM `sqrt(ax²+ay²+az²)` dan RMS dari **Mohan et al., 2026** dan **Anguita et al., 2013**).
 - **4 fitur orientasi dari GY-87:** `roll_std`, `roll_ptp`, `pitch_std`, `pitch_ptp` — menggunakan rumus trigonometri `atan2` yang identik dengan pembacaan sensor GY-87:
@@ -89,8 +89,8 @@ Ini adalah keputusan rekayasa yang sangat penting:
 1. **Perbedaan Skala Waktu (*Time-Scale Mismatch*):** Gestur SOS berlangsung **2 detik**, sedangkan respons fisiologis detak jantung (lonjakan adrenalin/stres) memiliki jeda (*physiological lag*) **5–15 detik**.
 2. ***Motion Artifact* PPG:** Sensor optik PPG (MAX30102/PulseSensor) sangat rentan terhadap pergeseran kulit dan aliran darah lokal saat pergelangan tangan diputar cepat (**Klaster 5 — Salehizadeh et al., 2016**).
 3. **Solusi di Proyek Kita — *Inertial Gating* + *Rule-Based Urgency*:**
-   - Di [`heartbeat_driver.h`](firmware_ai/heartbeat_driver.h), saat magnitudo akselerometer tinggi (`acc_mag > 1.55g` atau `< 0.50g`), pembacaan BPM otomatis ditandai `bpm_valid = false` agar tidak merusak keputusan.
-   - Logika urgensi di [`sos_features.h`](firmware_ai/sos_features.h):
+   - Di [`heartbeat_driver.h`](../../firmware_ai/heartbeat_driver.h), saat magnitudo akselerometer tinggi (`acc_mag > 1.55g` atau `< 0.50g`), pembacaan BPM otomatis ditandai `bpm_valid = false` agar tidak merusak keputusan.
+   - Logika urgensi di [`sos_features.h`](../../firmware_ai/sos_features.h):
      - `SOS = False` → **`NORMAL`**
      - `SOS = True` + (`bpm_valid == True` dan `BPM > 110` atau `BPM < 50`) → **`CRITICAL`**
      - `SOS = True` + (BPM normal `50–110` atau `bpm_valid == False`) → **`HIGH`** *(SOS tetap terkirim, tidak pernah diblokir oleh error sensor BPM!)*
@@ -99,7 +99,7 @@ Ini adalah keputusan rekayasa yang sangat penting:
 
 ## 4. Pemilihan Model ML: Kenapa Random Forest (3.08 KB), Bukan CNN/LSTM?
 
-Kita telah membandingkan **5 algoritma ML klasik** melalui benchmark terukur di [`src/train_benchmark.py`](src/train_benchmark.py) dan membandingkannya dengan hasil empiris model Deep Learning (1D-CNN, MLP, LSTM) di literatur terbaru pada ESP32 / ESP32-S3:
+Kita telah membandingkan **5 algoritma ML klasik** melalui benchmark terukur di [`src/train_benchmark.py`](../../src/train_benchmark.py) dan membandingkannya dengan hasil empiris model Deep Learning (1D-CNN, MLP, LSTM) di literatur terbaru pada ESP32 / ESP32-S3:
 
 ### Tabel Perbandingan Empiris: Model Kita vs Deep Learning di Literatur
 
@@ -129,7 +129,7 @@ Kita telah membandingkan **5 algoritma ML klasik** melalui benchmark terukur di 
    - Untuk sistem SOS, *False Alarm* (FPR tinggi) membuat pengguna/caregiver mengalami *alarm fatigue* dan mematikan alat, sedangkan *False Negative* berbahaya bagi keselamatan.
    - Alih-alih memakai threshold default `0.50`, kita mengoptimasi threshold pada probabilitas *out-of-fold* sehingga didapat **threshold optimal `0.60`** dengan **CV F1 = `0.9948`**, **Recall SOS = `98.96%` (95/96)**, dan **False Alarm Rate = `0.00%` (0/894)** di seluruh 8 aktivitas harian (termasuk 3 *hard-negative*: mengetik, melambai, bertepuk tangan).
 3. **Verifikasi 1:1 Parity Python vs C++ (`g++`):**
-   - Melalui [`src/verify_cpp_parity.py`](src/verify_cpp_parity.py), kita mengompilasi langsung `sos_features.h` + `sos_model.h` menggunakan `g++ -O2 -std=c++17` dan mengujinya pada **80 window mentah** (SOS + seluruh ADL).
+   - Melalui [`src/verify_cpp_parity.py`](../../src/verify_cpp_parity.py), kita mengompilasi langsung `sos_features.h` + `sos_model.h` menggunakan `g++ -O2 -std=c++17` dan mengujinya pada **80 window mentah** (SOS + seluruh ADL).
    - Hasil: **80/80 cocok (100.00%)** dengan **selisih probabilitas maksimum `0.0000000`**. Artinya, perilaku model di ESP32-S3 dijamin identik dengan hasil riset di Python.
 
 ---
@@ -186,7 +186,7 @@ Kita telah membandingkan **5 algoritma ML klasik** melalui benchmark terukur di 
 
 1. **Node `devices/{deviceId}` (State / Status Terkini — di-`PATCH`):** Menyimpan *snapshot* kondisi terakhir perangkat (online/offline, baterai, BPM, orientasi GY-87, status SOS aktif). Ukurannya konstan (`O(1)`), sehingga dashboard selalu cepat memuat status gelang tanpa mengunduh ribuan riwayat lama.
 2. **Node `sos_events/{deviceId}/{pushId}` (Immutable Event Log — di-`POST`):** Menyimpan riwayat setiap kejadian SOS beserta *confidence*, *urgency*, waktu kejadian, dan flag `acknowledged` (apakah caregiver sudah merespons). Dipisah agar jejak audit darurat tidak tertimpa oleh telemetri normal.
-3. **Validasi Skema Ketat ([`database.rules.json`](database.rules.json)):** Setiap field divalidasi tipe data dan rentangnya di sisi server Firebase (misalnya `battery_pct >= 0 && <= 100`, `confidence >= 0 && <= 1`, `urgency` hanya boleh `NORMAL|HIGH|CRITICAL`, `bpm >= 0 && <= 250`) serta diindeks dengan `.indexOn: ["timestamp_ms", "urgency"]` agar kueri riwayat cepat.
+3. **Validasi Skema Ketat ([`database.rules.json`](../../database.rules.json)):** Setiap field divalidasi tipe data dan rentangnya di sisi server Firebase (misalnya `battery_pct >= 0 && <= 100`, `confidence >= 0 && <= 1`, `urgency` hanya boleh `NORMAL|HIGH|CRITICAL`, `bpm >= 0 && <= 250`) serta diindeks dengan `.indexOn: ["timestamp_ms", "urgency"]` agar kueri riwayat cepat.
 
 ---
 
@@ -241,15 +241,15 @@ Gunakan jawaban-jawaban ini dengan nada **tenang, jujur secara ilmiah, dan langs
 
 ### Q7. "Bagaimana cara kalian menentukan threshold `0.60`? Kenapa bukan default `0.50`?"
 > **Jawaban:**
-> "Pada masalah klasifikasi tidak seimbang (*imbalanced*: 96 window SOS vs 894 window Normal), threshold default `0.50` sering tidak optimal. Di [`src/train_benchmark.py`](src/train_benchmark.py), kami menyapu seluruh kandidat threshold menggunakan **kurva Precision-Recall** pada probabilitas *out-of-fold* untuk memaksimalkan F1-Score sambil menjaga *False Alarm Rate* tetap minimum. Untuk Random Forest 5 pohon (probabilitas diskrit kelipatan 0.2), threshold `0.60` berarti minimal **3 dari 5 pohon** (mayoritas kuat) harus sepakat bahwa gestur tersebut adalah SOS."
+> "Pada masalah klasifikasi tidak seimbang (*imbalanced*: 96 window SOS vs 894 window Normal), threshold default `0.50` sering tidak optimal. Di [`src/train_benchmark.py`](../../src/train_benchmark.py), kami menyapu seluruh kandidat threshold menggunakan **kurva Precision-Recall** pada probabilitas *out-of-fold* untuk memaksimalkan F1-Score sambil menjaga *False Alarm Rate* tetap minimum. Untuk Random Forest 5 pohon (probabilitas diskrit kelipatan 0.2), threshold `0.60` berarti minimal **3 dari 5 pohon** (mayoritas kuat) harus sepakat bahwa gestur tersebut adalah SOS."
 
 ### Q8. "Kenapa cuma 5 pohon dan kedalaman 4? Apakah tidak *underfitting*?"
 > **Jawaban:**
-> "Pemilihan `n_estimators=5, max_depth=4` bukan tebakan, melainkan hasil **Grid Search otomatis** (menguji 5, 10, 15, 25 pohon × depth 3, 4, 5, 7) dengan aturan **TinyML Trade-off**: memilih model paling ringan yang masih berada dalam margin 0.5% dari F1-Score tertinggi (lihat grafik [`tinyml_tradeoff.png`](outputs/reports/tinyml_tradeoff.png)). Kami juga memverifikasi lewat **Learning Curve** di notebook untuk memastikan tidak terjadi *underfitting* maupun *overfitting*."
+> "Pemilihan `n_estimators=5, max_depth=4` bukan tebakan, melainkan hasil **Grid Search otomatis** (menguji 5, 10, 15, 25 pohon × depth 3, 4, 5, 7) dengan aturan **TinyML Trade-off**: memilih model paling ringan yang masih berada dalam margin 0.5% dari F1-Score tertinggi (lihat grafik [`tinyml_tradeoff.png`](../../outputs/reports/tinyml_tradeoff.png)). Kami juga memverifikasi lewat **Learning Curve** di notebook untuk memastikan tidak terjadi *underfitting* maupun *overfitting*."
 
 ### Q9. "Dari 38 fitur, mana yang paling berpengaruh? Bagaimana membuktikan model tidak asal menebak?"
 > **Jawaban:**
-> "Berdasarkan grafik [`feature_importance.png`](outputs/reports/feature_importance.png), fitur yang mendominasi keputusan model adalah fitur dinamika **Gyroscope** (`gx_std`, `gx_rms`, `gyro_mag_rms`, `gyro_mag_mean`) dan variasi sudut **orientasi** (`roll_ptp`, `roll_std`). Ini 100% selaras secara fisika dengan gestur *Triple Wrist Twist* yang didominasi kecepatan sudut rotasi pergelangan tangan."
+> "Berdasarkan grafik [`feature_importance.png`](../../outputs/reports/feature_importance.png), fitur yang mendominasi keputusan model adalah fitur dinamika **Gyroscope** (`gx_std`, `gx_rms`, `gyro_mag_rms`, `gyro_mag_mean`) dan variasi sudut **orientasi** (`roll_ptp`, `roll_std`). Ini 100% selaras secara fisika dengan gestur *Triple Wrist Twist* yang didominasi kecepatan sudut rotasi pergelangan tangan."
 
 ---
 
@@ -259,7 +259,7 @@ Gunakan jawaban-jawaban ini dengan nada **tenang, jujur secara ilmiah, dan langs
 > **Jawaban:**
 > "Kami mengantisipasinya di dua level:
 > 1. **Level Fitur:** Kami menyertakan fitur **invarian terhadap orientasi**, yaitu magnitudo vektor `acc_mag` dan `gyro_mag` ($\sqrt{x^2+y^2+z^2}$), serta **variasi relatif** (`std` dan `ptp` dari `Roll/Pitch`) alih-alih hanya mengandalkan nilai sudut absolutnya. Putaran searah atau berlawanan jarum jam tetap menghasilkan lonjakan `gyro_mag_rms` dan `roll_ptp` yang sama besar.
-> 2. **Level Data:** Dalam SOP pengumpulan data ([`docs/ai/03_rancangan_collecting_dataset_dan_spesifikasi_sensor.md`](docs/ai/03_rancangan_collecting_dataset_dan_spesifikasi_sensor.md)), subjek merekam data dengan variasi posisi duduk/berdiri dan variasi posisi gelang agar model belajar toleran terhadap pergeseran tali."
+> 2. **Level Data:** Dalam SOP pengumpulan data ([`docs/ai/03_rancangan_collecting_dataset_dan_spesifikasi_sensor.md`](../../docs/ai/03_rancangan_collecting_dataset_dan_spesifikasi_sensor.md)), subjek merekam data dengan variasi posisi duduk/berdiri dan variasi posisi gelang agar model belajar toleran terhadap pergeseran tali."
 
 ### Q11. "Kenapa Magnetometer (`MX, MY, MZ, Heading`) di GY-87 tidak dimasukkan ke fitur Machine Learning?"
 > **Jawaban:**
@@ -267,7 +267,7 @@ Gunakan jawaban-jawaban ini dengan nada **tenang, jujur secara ilmiah, dan langs
 
 ### Q12. "Bagaimana kalian menangani *motion artifact* pada sensor detak jantung (MAX30102) saat tangan diputar-putar?"
 > **Jawaban:**
-> "Kami tidak memasukkan BPM ke dalam input ML, melainkan memisahkannya sebagai **verifikasi sekunder (*rule-based*)** dengan mekanisme ***Inertial Gating*** di [`firmware_ai/heartbeat_driver.h`](firmware_ai/heartbeat_driver.h). Ketika akselerometer mendeteksi guncangan kuat (`acc_mag > 1.55g` atau `< 0.50g`), pembacaan PPG dianggap tercemar *motion artifact* (`bpm_valid = false`). Jika gestur SOS terdeteksi saat `bpm_valid = false`, alarm **tetap dikirim** dengan status `HIGH` (tidak diblokir), dan baru naik ke `CRITICAL` jika pembacaan BPM valid dan abnormal (`> 110` atau `< 50` BPM)."
+> "Kami tidak memasukkan BPM ke dalam input ML, melainkan memisahkannya sebagai **verifikasi sekunder (*rule-based*)** dengan mekanisme ***Inertial Gating*** di [`firmware_ai/heartbeat_driver.h`](../../firmware_ai/heartbeat_driver.h). Ketika akselerometer mendeteksi guncangan kuat (`acc_mag > 1.55g` atau `< 0.50g`), pembacaan PPG dianggap tercemar *motion artifact* (`bpm_valid = false`). Jika gestur SOS terdeteksi saat `bpm_valid = false`, alarm **tetap dikirim** dengan status `HIGH` (tidak diblokir), dan baru naik ke `CRITICAL` jika pembacaan BPM valid dan abnormal (`> 110` atau `< 50` BPM)."
 
 ### Q13. "Kenapa frekuensi sampling 50 Hz? Kenapa tidak 10 Hz biar lebih hemat atau 200 Hz biar lebih akurat?"
 > **Jawaban:**
@@ -275,7 +275,7 @@ Gunakan jawaban-jawaban ini dengan nada **tenang, jujur secara ilmiah, dan langs
 
 ### Q14. "Bagaimana cara mencegah *spam* notifikasi SOS jika pengguna terus memutar tangannya karena panik?"
 > **Jawaban:**
-> "Di firmware ([`esp32_s3_sos_inference.ino`](firmware_ai/esp32_s3_sos_inference.ino)), kami menerapkan **Cooldown Timer 10 detik** (`SOS_COOLDOWN_MS = 10000`). Setelah satu event SOS dipicu dan dikirim ke Firebase, sistem menahan pengiriman duplikat selama 10 detik sambil tetap menyalakan indikasi LED/Buzzer lokal agar caregiver tidak kebanjiran ratusan notifikasi dalam beberapa detik."
+> "Di firmware ([`esp32_s3_sos_inference.ino`](../../firmware_ai/esp32_s3_sos_inference.ino)), kami menerapkan **Cooldown Timer 10 detik** (`SOS_COOLDOWN_MS = 10000`). Setelah satu event SOS dipicu dan dikirim ke Firebase, sistem menahan pengiriman duplikat selama 10 detik sambil tetap menyalakan indikasi LED/Buzzer lokal agar caregiver tidak kebanjiran ratusan notifikasi dalam beberapa detik."
 
 ---
 
@@ -283,7 +283,7 @@ Gunakan jawaban-jawaban ini dengan nada **tenang, jujur secara ilmiah, dan langs
 
 ### Q15. "Bagaimana kalian yakin hasil prediksi C++ di ESP32-S3 sama persis dengan Python di laptop?"
 > **Jawaban:**
-> "Kami tidak hanya berasumsi, kami membuktikannya lewat **Parity Test otomatis** ([`src/verify_cpp_parity.py`](src/verify_cpp_parity.py)). Skrip tersebut mengompilasi file header yang persis sama dipakai ESP32 (`sos_features.h` + `sos_model.h`) dengan `g++ -O2 -std=c++17`, lalu mengumpankan 80 window sinyal mentah yang sama ke Python dan C++. Hasilnya **80/80 prediksi identik (100.00%)** dengan selisih probabilitas maksimum **`0.0000000`**. Ini karena kedua sisi memakai tipe data `float32` dan rumus ekstraksi fitur 1:1."
+> "Kami tidak hanya berasumsi, kami membuktikannya lewat **Parity Test otomatis** ([`src/verify_cpp_parity.py`](../../src/verify_cpp_parity.py)). Skrip tersebut mengompilasi file header yang persis sama dipakai ESP32 (`sos_features.h` + `sos_model.h`) dengan `g++ -O2 -std=c++17`, lalu mengumpankan 80 window sinyal mentah yang sama ke Python dan C++. Hasilnya **80/80 prediksi identik (100.00%)** dengan selisih probabilitas maksimum **`0.0000000`**. Ini karena kedua sisi memakai tipe data `float32` dan rumus ekstraksi fitur 1:1."
 
 ### Q16. "Kenapa tidak pakai TensorFlow Lite for Microcontrollers (TFLM) atau Edge Impulse saja?"
 > **Jawaban:**
@@ -322,7 +322,7 @@ Gunakan jawaban-jawaban ini dengan nada **tenang, jujur secara ilmiah, dan langs
 
 ### Q22. "Apa kontribusi spesifik masing-masing divisi dan bagaimana kalian memastikan integrasi tidak bentrok?"
 > **Jawaban:**
-> "Kami mengunci **Kontrak Integrasi tertulis** sejak Minggu 1 ([`docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md`](docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md)):
+> "Kami mengunci **Kontrak Integrasi tertulis** sejak Minggu 1 ([`docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md`](../../docs/ai/05_kontrak_integrasi_engineer_dan_fullstack.md)):
 > - **Divisi AI** menyerahkan paket C++ *zero-dependency* (`gy87_driver.h`, `heartbeat_driver.h`, `sos_features.h`, `sos_model.h`) beserta API fungsi tunggal `sos_predict_proba()` dan `sos_compute_urgency()`.
 > - **Divisi Engineer** merakit hardware (ESP32-S3 SuperMini, GY-87, MAX30102, LED/Buzzer, baterai LiPo) dan meng-flash firmware di Arduino IDE/PlatformIO.
 > - **Divisi Fullstack** langsung membaca struktur JSON `devices/` & `sos_events/` dari Firebase RTDB `smart-sos-wistband` tanpa harus menunggu hardware 100% jadi, karena Divisi AI menyediakan simulator *realtime streaming* (`npm run firebase:stream`)."

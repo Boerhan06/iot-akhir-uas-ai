@@ -47,7 +47,7 @@ flowchart TD
 
 ## 2. Spesifikasi Data & Aturan Validasi Proyek
 
-Semua aturan cleaning diturunkan langsung dari [src/config.py](src/config.py) dan format rekaman `SOS Data Studio` (19 kolom):
+Semua aturan cleaning diturunkan langsung dari [src/config.py](../../src/config.py) dan format rekaman `SOS Data Studio` (19 kolom):
 
 | Parameter | Nilai di Proyek | Alasan Cleaning |
 | :--- | :--- | :--- |
